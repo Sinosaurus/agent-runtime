@@ -6,6 +6,14 @@
 
 ---
 
+## 企业级配套设施与全生命周期闭环全景指南
+
+除了 `agent-runtime-server`、`bifrost-gateway` 与 `Langfuse Trace` 之外，面向企业级多租户内网生产所需的完整配套基础设施（身份与 OBO 鉴权、gVisor/Kata 执行沙箱、MinIO 制品库、vLLM/SGLang 推理参数规范、Skills GitOps、合规审计、四维可观测及评测数据飞轮）详见：
+
+* [企业级内网离线 Agent Runtime 配套基础设施与全生命周期闭环全景指南](docs/enterprise-agent-runtime-ecosystem.md)
+
+---
+
 ## 架构总览
 
 ```text
