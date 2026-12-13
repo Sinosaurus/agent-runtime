@@ -1,0 +1,15 @@
+# 持久化存储 PVC（存放 Claude Session 状态与隔离 Workspace）
+# 单节点部署默认使用 ReadWriteOnce（所有 K8s 集群通用）；
+# 后续扩多节点时，改为 ReadWriteMany 并指定内网 NFS/CephFS StorageClass 即可。
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agent-runtime-data
+  namespace: agent-platform
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName: standard
+  resources:
+    requests:
+      storage: 20Gi

@@ -1,0 +1,14 @@
+{
+  "framework": {
+    "pricing": {
+      "pricing_url": "file:///opt/bifrost/pricing.json",
+      "model_parameters_url": "file:///opt/bifrost/model-parameters.json",
+      "pricing_sync_interval": 86400
+    }
+  },
+  "client": {
+    "drop_excess_requests": false,
+    "initial_pool_size": 100,
+    "prometheus_labels": ["model", "provider"]
+  }
+}

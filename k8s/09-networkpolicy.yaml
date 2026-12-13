@@ -1,0 +1,46 @@
+# 可选：限制 agent-runtime Pod 的出站流量，防止 Agent 执行任意 Bash 访问无关内网服务
+# 请按集群实际情况启用（需 CNI 支持 NetworkPolicy，如 Calico / Cilium）
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-runtime-egress
+  namespace: agent-platform
+spec:
+  podSelector:
+    matchLabels:
+      app: agent-runtime
+  policyTypes:
+    - Egress
+  egress:
+    # 1. 允许 DNS 解析
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # 2. 允许访问同 Namespace 的 bifrost-gateway (LLM + MCP 网关)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: bifrost-gateway
+      ports:
+        - protocol: TCP
+          port: 8080
+    # 3. 允许访问内网已部署的 Langfuse（请根据实际 Langfuse 所在 Namespace/端口调整）
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 3000
+    # 4. 多节点启用企业集群 Redis 时，放开对应网段/端口（默认 6379）
+    # - to:
+    #     - ipBlock:
+    #         cidr: 10.0.0.0/8
+    #   ports:
+    #     - protocol: TCP
+    #       port: 6379
