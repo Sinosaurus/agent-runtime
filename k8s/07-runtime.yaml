@@ -1,24 +1,24 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: agent-runtime
+  name: agent-runtime-server
   namespace: agent-platform
   labels:
-    app: agent-runtime
+    app: agent-runtime-server
 spec:
   # 单节点默认 1 副本（匹配 ReadWriteOnce PVC 与 REDIS_MODE=none）
   # 扩多副本时：1) 改 REDIS_MODE=cluster 接企业集群 Redis；2) PVC 切 ReadWriteMany；3) 调大 replicas 并启用下方 HPA/PDB
   replicas: 1
   selector:
     matchLabels:
-      app: agent-runtime
+      app: agent-runtime-server
   strategy:
     # 单节点 RWO PVC 建议 Recreate，避免滚动更新时两个 Pod 争抢同一 RWO 卷；多节点 RWX 时可改为 RollingUpdate
     type: Recreate
   template:
     metadata:
       labels:
-        app: agent-runtime
+        app: agent-runtime-server
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
@@ -38,8 +38,8 @@ spec:
       # imagePullSecrets:
       #   - name: harbor-pull-secret
       containers:
-        - name: agent-runtime
-          image: __REGISTRY__/agent-runtime:1.1.0
+        - name: agent-runtime-server
+          image: __REGISTRY__/agent-runtime-server:1.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -50,7 +50,7 @@ spec:
               drop: ["ALL"]
           envFrom:
             - configMapRef:
-                name: agent-runtime-config
+                name: agent-runtime-server-config
           env:
             # 若内网模型或 Langfuse 使用企业自签 HTTPS 证书，取消下面注释并挂载 corp-ca-bundle ConfigMap
             # - name: NODE_EXTRA_CA_CERTS
@@ -132,10 +132,10 @@ spec:
       volumes:
         - name: shared-data
           persistentVolumeClaim:
-            claimName: agent-runtime-data
+            claimName: agent-runtime-server-data
         - name: runtime-files
           configMap:
-            name: agent-runtime-config
+            name: agent-runtime-server-config
             items:
               - key: system-prompt.md
                 path: system-prompt.md
@@ -148,11 +148,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: agent-runtime
+  name: agent-runtime-server
   namespace: agent-platform
 spec:
   selector:
-    app: agent-runtime
+    app: agent-runtime-server
   ports:
     - name: http
       port: 8080
@@ -162,13 +162,13 @@ spec:
 # apiVersion: autoscaling/v2
 # kind: HorizontalPodAutoscaler
 # metadata:
-#   name: agent-runtime-hpa
+#   name: agent-runtime-server-hpa
 #   namespace: agent-platform
 # spec:
 #   scaleTargetRef:
 #     apiVersion: apps/v1
 #     kind: Deployment
-#     name: agent-runtime
+#     name: agent-runtime-server
 #   minReplicas: 2
 #   maxReplicas: 8
 #   metrics:
@@ -188,10 +188,10 @@ spec:
 # apiVersion: policy/v1
 # kind: PodDisruptionBudget
 # metadata:
-#   name: agent-runtime-pdb
+#   name: agent-runtime-server-pdb
 #   namespace: agent-platform
 # spec:
 #   minAvailable: 1
 #   selector:
 #     matchLabels:
-#       app: agent-runtime
+#       app: agent-runtime-server

@@ -12,15 +12,15 @@
 前端 / 系统业务网关 (AG-UI SSE / HTTP)
    │
    ▼
-[agent-runtime:1.1.0]  (TypeScript + Hono + @anthropic-ai/claude-agent-sdk + @ag-ui/core)
-   ├── /openapi.json              自动生成 OpenAPI 3.1 规范
-   ├── /v1/runs                   全自动无审批模式 (S2S, AG-UI SSE)
-   ├── /v1/sessions/*             前端多轮对话 + 工具审批/澄清挂起唤醒 (AG-UI SSE)
-   ├── /v1/agui                   标准 AG-UI RunAgentInput 入口
-   ├── /v1/skills/*               Skills (SKILL.md) 在线热管理 CRUD（持久化至 PVC）
-   ├── /v1/config/system-prompt   默认系统提示词在线热编辑（持久化至 PVC）
-   ├── /v1/capabilities           查询当前已加载 Skills / MCP / 网关状态
-   ├── /healthz /readyz /metrics  K8s 探针 + Prometheus 监控指标
+[agent-runtime-server:1.1.0]  (TypeScript + Hono + @anthropic-ai/claude-agent-sdk + @ag-ui/core)
+   ├── /agent-runtime-server/openapi.json              自动生成 OpenAPI 3.1 规范
+   ├── /agent-runtime-server/v1/runs                   全自动无审批模式 (S2S, AG-UI SSE)
+   ├── /agent-runtime-server/v1/sessions/*             前端多轮对话 + 工具审批/澄清挂起唤醒 (AG-UI SSE)
+   ├── /agent-runtime-server/v1/agui                   标准 AG-UI RunAgentInput 入口
+   ├── /agent-runtime-server/v1/skills/*               Skills (SKILL.md) 在线热管理 CRUD（持久化至 PVC）
+   ├── /agent-runtime-server/v1/config/system-prompt   默认系统提示词在线热编辑（持久化至 PVC）
+   ├── /agent-runtime-server/v1/capabilities           查询当前已加载 Skills / MCP / 网关状态
+   ├── /healthz /readyz /metrics                       K8s 探针 + Prometheus 监控指标
    │
    ├──> [bifrost-gateway] (Go 单镜像 ~50MB, 内置 Web UI + PVC 持久化)
    │      ├── /anthropic/v1/messages  统一承接内网 OpenAI 兼容 & Anthropic 兼容私有模型
@@ -79,8 +79,8 @@ agent-runtime/
 ### 1. 解压并导入 `amd64` 镜像到内网 Harbor
 
 ```bash
-tar -xzf agent-runtime-k8s-amd64-v1.1.0.tar.gz
-cd agent-runtime-k8s-amd64-v1.1.0
+tar -xzf agent-runtime-server-k8s-amd64-v1.1.0.tar.gz
+cd agent-runtime-server-k8s-amd64-v1.1.0
 ./scripts/load-images.sh --registry harbor.internal.local/ai --push
 ```
 
@@ -106,13 +106,13 @@ cd agent-runtime-k8s-amd64-v1.1.0
 
 ```bash
 # 新增/更新 Skill
-curl -X PUT http://agent-runtime.internal.local/v1/skills/k8s-audit \
+curl -X PUT http://agent-runtime-server.internal.local/agent-runtime-server/v1/skills/k8s-audit \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer sk-runtime-CHANGEME" \
   -d '{"content": "---\nname: k8s-audit\ndescription: K8s 安全合规审查\n---\n\n请逐项检查安全基线。"}'
 
 # 查看所有已加载能力（Skills + MCP + 默认模型）
-curl http://agent-runtime.internal.local/v1/capabilities \
+curl http://agent-runtime-server.internal.local/agent-runtime-server/v1/capabilities \
   -H "Authorization: Bearer sk-runtime-CHANGEME"
 ```
 

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: agent-runtime-config
+  name: agent-runtime-server-config
   namespace: agent-platform
 data:
   PORT: "8080"

@@ -1,0 +1,1140 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "agent-runtime-server",
+    "version": "1.1.0",
+    "description": "企业级内网离线 Claude Code Agent Runtime (agent-runtime-server)：支持全自动无审批 SSE、前端多轮交互审批/澄清 SSE、标准 AG-UI 协议、Bifrost 双协议模型+MCP 网关、Skills/Prompt 在线热管理与 Langfuse 全链路可观测。"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current Runtime Endpoint"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "AutonomousRunRequest": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "发送给 Agent 的任务指令",
+            "example": "分析当前目录下的项目结构并输出总结"
+          },
+          "model": {
+            "type": "string",
+            "description": "可选模型别名（对应 LiteLLM 中配置的 OpenAI 或 Anthropic 私有模型）",
+            "example": "qwen3-coder"
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "可选会话 ID；传入已有 sessionId 可复用上下文"
+          },
+          "userId": {
+            "type": "string",
+            "description": "调用方用户标识（用于 Langfuse 审计与追踪）"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "租户/业务线标识"
+          },
+          "systemPrompt": {
+            "type": "string",
+            "description": "可选覆盖或追加的系统提示词"
+          },
+          "allowedTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "允许 Agent 使用的工具白名单（如 Read, Grep, Glob, Bash）",
+            "example": [
+              "Read",
+              "Grep",
+              "Glob"
+            ]
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "本轮启用的 Skill 列表，默认 \"all\" 启用所有已安装技能，传 [] 禁用技能",
+            "example": "all"
+          },
+          "mcpServers": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "可选：本轮额外追加或覆盖的 MCP Server 配置（如动态内网 HTTP/SSE MCP）"
+          },
+          "maxTurns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "最大执行轮数，防止死循环",
+            "example": 15
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 5000,
+            "maximum": 3600000,
+            "description": "单次执行超时时间（毫秒）",
+            "example": 300000
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "SessionResponse": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "claudeSessionId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "autonomous",
+              "interactive"
+            ],
+            "description": "autonomous: 全自动推进无需人工审批（适合后端服务调用）; interactive: 支持通过 SSE 发起工具审批与澄清（适合前端多轮交互）",
+            "example": "autonomous"
+          },
+          "model": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "mode",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateSessionRequest": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "可选自定义会话 ID，不传则自动生成"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "autonomous",
+              "interactive"
+            ],
+            "default": "interactive",
+            "description": "autonomous: 全自动推进无需人工审批（适合后端服务调用）; interactive: 支持通过 SSE 发起工具审批与澄清（适合前端多轮交互）",
+            "example": "autonomous"
+          },
+          "model": {
+            "type": "string",
+            "description": "会话默认模型别名",
+            "example": "claude-internal"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "systemPrompt": {
+            "type": "string"
+          },
+          "allowedTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "mcpServers": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        }
+      },
+      "SendSessionMessageRequest": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "本轮用户输入消息",
+            "example": "帮我检查 k8s yaml 配置是否有安全风险"
+          },
+          "model": {
+            "type": "string",
+            "description": "可选：仅本轮覆盖模型别名"
+          },
+          "maxTurns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 5000,
+            "maximum": 3600000
+          },
+          "autoApproveTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "交互模式下免审批的只读工具白名单（默认 Read, Glob, Grep 自动放行）",
+            "example": [
+              "Read",
+              "Glob",
+              "Grep"
+            ]
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "all"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "mcpServers": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      },
+      "SubmitInteractionResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "interactionId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "interactionId",
+          "sessionId"
+        ]
+      },
+      "SubmitInteractionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "deny"
+            ],
+            "description": "allow: 允许执行或提交澄清回答; deny: 拒绝执行",
+            "example": "allow"
+          },
+          "message": {
+            "type": "string",
+            "description": "拒绝原因或补充说明"
+          },
+          "updatedInput": {
+            "type": "object",
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "可选：修改后的工具入参（例如修改命令或补充澄清答案）"
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "当交互类型为 clarification (AskUserQuestion) 时的问答键值映射"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "AgUiRunRequest": {
+        "type": "object",
+        "properties": {
+          "threadId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "AG-UI threadId（映射为 Agent sessionId）",
+            "example": "thread_001"
+          },
+          "runId": {
+            "type": "string",
+            "description": "AG-UI runId，不传则自动生成"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "content": {
+                  "nullable": true
+                }
+              },
+              "required": [
+                "role"
+              ]
+            },
+            "minItems": 1,
+            "description": "AG-UI 标准消息列表，默认取最后一条 user 消息作为本轮输入"
+          },
+          "forwardedProps": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "autonomous",
+                  "interactive"
+                ],
+                "description": "autonomous: 全自动推进无需人工审批（适合后端服务调用）; interactive: 支持通过 SSE 发起工具审批与澄清（适合前端多轮交互）",
+                "example": "autonomous"
+              },
+              "model": {
+                "type": "string"
+              },
+              "userId": {
+                "type": "string"
+              },
+              "tenantId": {
+                "type": "string"
+              },
+              "maxTurns": {
+                "type": "integer"
+              },
+              "allowedTools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "autoApproveTools": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "skills": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "all"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "mcpServers": {
+                "type": "object",
+                "additionalProperties": {
+                  "nullable": true
+                }
+              }
+            },
+            "description": "透传给 Agent Runtime 的扩展参数"
+          }
+        },
+        "required": [
+          "threadId",
+          "messages"
+        ]
+      },
+      "CapabilitiesResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "defaultModel": {
+            "type": "string"
+          },
+          "gatewayBaseUrl": {
+            "type": "string"
+          },
+          "strictMcpConfig": {
+            "type": "boolean"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillSummary"
+            }
+          },
+          "mcpServers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "systemPromptSource": {
+            "type": "string",
+            "enum": [
+              "pvc-override",
+              "configmap",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "defaultModel",
+          "gatewayBaseUrl",
+          "strictMcpConfig",
+          "skills",
+          "mcpServers",
+          "systemPromptSource"
+        ]
+      },
+      "SkillSummary": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "updatedAt",
+          "sizeBytes"
+        ]
+      },
+      "SkillDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SkillSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "description": "SKILL.md Markdown 正文（支持 YAML Frontmatter）"
+              }
+            },
+            "required": [
+              "content"
+            ]
+          }
+        ]
+      },
+      "UpsertSkillRequest": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "SKILL.md 完整内容，提交后立刻热生效，无需重启 Pod",
+            "example": "---\nname: k8s-audit\ndescription: 检查 K8s 清单安全合规项\n---\n\n请按企业安全基线逐项审查 YAML。"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "SystemPrompt": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pvc-override",
+              "configmap",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "content"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/agent-runtime-server/v1/runs": {
+      "post": {
+        "tags": [
+          "Autonomous"
+        ],
+        "summary": "自动化推进执行（无需人工审批，返回 AG-UI SSE）",
+        "description": "适用于后端服务到服务（S2S）调用，自动放行工具执行并返回标准 AG-UI 协议 SSE 事件流。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutonomousRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AG-UI SSE 事件流 (text/event-stream)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "单 Pod 并发槽位已满或正在优雅停机",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/sessions": {
+      "post": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "创建多轮对话会话",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "会话创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/sessions/{sessionId}": {
+      "get": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "查询会话详情",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "会话不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "删除会话并清理工作区目录",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "sessionId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "deleted",
+                    "sessionId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/sessions/{sessionId}/messages": {
+      "post": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "在会话中发送消息（多轮对话 + AG-UI SSE + 审批/澄清）",
+        "description": "当会话模式为 interactive 且触发写操作/Bash/AskUserQuestion 时，通过 AG-UI CUSTOM 事件 (name=\"interaction.required\") 挂起等待，前端调用交互审批接口即可在同一条 SSE 流内无缝继续执行。",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendSessionMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AG-UI SSE 事件流 (text/event-stream)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "会话不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "并发槽位已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/sessions/{sessionId}/interactions/{interactionId}": {
+      "post": {
+        "tags": [
+          "Interactions"
+        ],
+        "summary": "提交工具审批或澄清回答（支持单节点及多节点集群 Redis 跨 Pod 路由）",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "sessionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "interactionId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitInteractionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审批结果已投递",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitInteractionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "交互不存在、已超时或 sessionId 不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitInteractionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/agui": {
+      "post": {
+        "tags": [
+          "AG-UI"
+        ],
+        "summary": "标准 AG-UI 协议入口 (RunAgentInput -> AG-UI SSE)",
+        "description": "直接对接前端 AG-UI Client，按 threadId 自动复用或创建会话。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgUiRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AG-UI SSE 事件流 (text/event-stream)",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "缺少有效的 user 消息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "并发槽位已满",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/capabilities": {
+      "get": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "查询当前 Runtime 已加载的 Skills、MCP Servers 与网关配置",
+        "responses": {
+          "200": {
+            "description": "能力清单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/skills": {
+      "get": {
+        "tags": [
+          "Skills"
+        ],
+        "summary": "列出所有已安装的 Skills",
+        "responses": {
+          "200": {
+            "description": "Skills 列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SkillSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "skills"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/skills/{name}": {
+      "get": {
+        "tags": [
+          "Skills"
+        ],
+        "summary": "获取指定 Skill 的完整 SKILL.md 内容",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Skill 详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "非法 Skill 名称",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Skill 不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Skills"
+        ],
+        "summary": "在线创建或更新 Skill（热生效，无需重启 Pod 或重新出包）",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSkillRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "保存成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "非法 Skill 名称",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Skills"
+        ],
+        "summary": "删除指定 Skill",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "name",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "deleted",
+                    "name"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "非法 Skill 名称",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-runtime-server/v1/config/system-prompt": {
+      "get": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "获取当前生效的默认系统提示词",
+        "responses": {
+          "200": {
+            "description": "默认系统提示词",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemPrompt"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Management"
+        ],
+        "summary": "在线更新默认系统提示词（持久化至 PVC，热生效）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemPrompt"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

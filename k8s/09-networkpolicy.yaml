@@ -3,12 +3,12 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: agent-runtime-egress
+  name: agent-runtime-server-egress
   namespace: agent-platform
 spec:
   podSelector:
     matchLabels:
-      app: agent-runtime
+      app: agent-runtime-server
   policyTypes:
     - Egress
   egress:

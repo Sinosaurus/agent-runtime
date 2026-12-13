@@ -40,7 +40,7 @@ fi
 
 echo "== 2/3 导入离线镜像 (linux/amd64) =="
 declare -a LOADED_IMAGES=(
-  "agent-runtime:1.1.0"
+  "agent-runtime-server:1.1.0"
   "bifrost:latest"
 )
 

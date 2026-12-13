@@ -10,7 +10,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 VERSION="${VERSION:-1.1.0}"
-PKG_NAME="agent-runtime-k8s-amd64-v${VERSION}"
+PKG_NAME="agent-runtime-server-k8s-amd64-v${VERSION}"
 DIST_DIR="$ROOT_DIR/dist"
 STAGE_DIR="$DIST_DIR/$PKG_NAME"
 
@@ -20,11 +20,11 @@ mkdir -p "$DIST_DIR"
 rm -rf "$STAGE_DIR"
 mkdir -p "$STAGE_DIR/images" "$STAGE_DIR/k8s" "$STAGE_DIR/gateway" "$STAGE_DIR/scripts"
 
-echo "== 1/5 构建 agent-runtime (linux/amd64) 镜像 =="
+echo "== 1/5 构建 agent-runtime-server (linux/amd64) 镜像 =="
 docker buildx build \
   --platform linux/amd64 \
   --load \
-  -t "agent-offline/agent-runtime:${VERSION}" \
+  -t "agent-offline/agent-runtime-server:${VERSION}" \
   "$ROOT_DIR/runtime"
 
 echo "== 2/5 构建离线加固版 Bifrost 网关 (linux/amd64，内置离线 pricing/model-parameters) =="
@@ -48,7 +48,7 @@ verify_and_save() {
   docker save --platform linux/amd64 "$img" | gzip -6 > "$out"
 }
 
-verify_and_save "agent-offline/agent-runtime:${VERSION}" "$STAGE_DIR/images/agent-runtime-${VERSION}-amd64.tar.gz"
+verify_and_save "agent-offline/agent-runtime-server:${VERSION}" "$STAGE_DIR/images/agent-runtime-server-${VERSION}-amd64.tar.gz"
 verify_and_save "agent-offline/bifrost:latest"            "$STAGE_DIR/images/bifrost-latest-amd64.tar.gz"
 
 echo "== 4/5 生成镜像校验和并复制 K8s 清单与脚本 =="
@@ -66,6 +66,9 @@ cp "$ROOT_DIR/gateway/bifrost-config.json" "$STAGE_DIR/gateway/"
 cp "$ROOT_DIR/scripts/load-images.sh" "$ROOT_DIR/scripts/deploy-k8s.sh" "$STAGE_DIR/scripts/"
 chmod +x "$STAGE_DIR/scripts/"*.sh
 cp "$ROOT_DIR/README.md" "$STAGE_DIR/"
+if [[ -f "$ROOT_DIR/openapi.json" ]]; then
+  cp "$ROOT_DIR/openapi.json" "$STAGE_DIR/"
+fi
 
 echo "== 5/5 打包最终离线安装包 =="
 ARCHIVE_PATH="$DIST_DIR/${PKG_NAME}.tar.gz"

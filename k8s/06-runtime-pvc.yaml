@@ -4,7 +4,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: agent-runtime-data
+  name: agent-runtime-server-data
   namespace: agent-platform
 spec:
   accessModes:

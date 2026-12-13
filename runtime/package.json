@@ -1,5 +1,5 @@
 {
-  "name": "agent-runtime",
+  "name": "agent-runtime-server",
   "version": "1.1.0",
   "description": "Offline-ready Claude Code Agent Runtime with AG-UI SSE, OpenAPI 3.1, HITL approval, and Langfuse observability",
   "type": "module",

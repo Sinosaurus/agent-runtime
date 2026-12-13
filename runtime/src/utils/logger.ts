@@ -8,7 +8,7 @@ export function logJson(
   const entry = {
     timestamp: new Date().toISOString(),
     level,
-    service: 'agent-runtime',
+    service: 'agent-runtime-server',
     message,
     ...fields,
   };

@@ -65,7 +65,7 @@ export class AgentExecutor {
       },
       sessionId: threadId,
       userId: effectiveUserId,
-      tags: ['agent-runtime', params.mode, effectiveModel],
+      tags: ['agent-runtime-server', params.mode, effectiveModel],
       metadata: {
         runId,
         tenantId: params.tenantId || params.session.tenantId,
@@ -231,7 +231,7 @@ export class AgentExecutor {
                   toolInput,
                   blockedPath: hookOptions.blockedPath,
                   timeoutMs: config.interactionTimeoutMs,
-                  callbackUrl: `/v1/sessions/${threadId}/interactions/${interactionId}`,
+                  callbackUrl: `/agent-runtime-server/v1/sessions/${threadId}/interactions/${interactionId}`,
                 },
               });
 

@@ -58,7 +58,7 @@ else
   echo ""
   echo "== 等待核心 Deployment 就绪 =="
   kubectl -n agent-platform rollout status deployment/bifrost-gateway --timeout=180s
-  kubectl -n agent-platform rollout status deployment/agent-runtime --timeout=180s
+  kubectl -n agent-platform rollout status deployment/agent-runtime-server --timeout=180s
   echo ""
   kubectl -n agent-platform get pods,svc,ingress
 fi

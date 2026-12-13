@@ -60,6 +60,8 @@ function extractTextFromAgUiContent(content: unknown): string {
   return JSON.stringify(content ?? '');
 }
 
+export const API_PREFIX = '/agent-runtime-server';
+
 export function createApp(deps: AppDeps): OpenAPIHono {
   const app = new OpenAPIHono();
 
@@ -79,7 +81,11 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
     await next();
 
-    if (c.req.path !== '/healthz' && c.req.path !== '/readyz' && c.req.path !== '/metrics') {
+    if (
+      !c.req.path.endsWith('/healthz') &&
+      !c.req.path.endsWith('/readyz') &&
+      !c.req.path.endsWith('/metrics')
+    ) {
       logJson('info', 'http request', {
         requestId,
         method: c.req.method,
@@ -107,8 +113,8 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     );
   });
 
-  // 可选 API Key 鉴权（保护 /v1/* 接口，放行探针与 OpenAPI 文档）
-  app.use('/v1/*', async (c, next) => {
+  // 可选 API Key 鉴权（保护 /agent-runtime-server/v1/* 接口，放行探针与 OpenAPI 文档）
+  app.use(`${API_PREFIX}/v1/*`, async (c, next) => {
     if (config.apiKeys.length === 0) {
       return next();
     }
@@ -124,13 +130,14 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     return next();
   });
 
-  // --- K8s Probes & Prometheus Metrics ---
+  // --- K8s Probes & Prometheus Metrics (根路径与前缀路径均支持) ---
 
-  app.get('/healthz', (c) => {
-    return c.json({ status: 'ok', version: '1.1.0', redisMode: config.redisMode });
-  });
+  const healthHandler = (c: { json: (body: unknown) => Response }) =>
+    c.json({ status: 'ok', service: 'agent-runtime-server', version: '1.1.0', redisMode: config.redisMode });
+  app.get('/healthz', healthHandler);
+  app.get(`${API_PREFIX}/healthz`, healthHandler);
 
-  app.get('/readyz', async (c) => {
+  const readyHandler = async (c: { json: (body: unknown, status?: 200 | 503) => Response }) => {
     if (deps.concurrency.isDraining()) {
       return c.json({ status: 'draining' }, 503);
     }
@@ -140,22 +147,26 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     }
     return c.json({
       status: 'ready',
+      service: 'agent-runtime-server',
       redisMode: config.redisMode,
       metrics: deps.concurrency.snapshot(),
     });
-  });
+  };
+  app.get('/readyz', readyHandler);
+  app.get(`${API_PREFIX}/readyz`, readyHandler);
 
-  app.get('/metrics', (c) => {
-    return c.text(deps.concurrency.toPrometheusText(), 200, {
+  const metricsHandler = (c: { text: (t: string, s: 200, h: Record<string, string>) => Response }) =>
+    c.text(deps.concurrency.toPrometheusText(), 200, {
       'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
     });
-  });
+  app.get('/metrics', metricsHandler);
+  app.get(`${API_PREFIX}/metrics`, metricsHandler);
 
   // --- 1. 全自动推进接口（给其他后端服务调用，返回 AG-UI SSE）---
 
   const autonomousRunRoute = createRoute({
     method: 'post',
-    path: '/v1/runs',
+    path: `${API_PREFIX}/v1/runs`,
     tags: ['Autonomous'],
     summary: '自动化推进执行（无需人工审批，返回 AG-UI SSE）',
     description:
@@ -244,7 +255,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   const createSessionRoute = createRoute({
     method: 'post',
-    path: '/v1/sessions',
+    path: `${API_PREFIX}/v1/sessions`,
     tags: ['Sessions'],
     summary: '创建多轮对话会话',
     request: {
@@ -299,7 +310,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   const getSessionRoute = createRoute({
     method: 'get',
-    path: '/v1/sessions/{sessionId}',
+    path: `${API_PREFIX}/v1/sessions/{sessionId}`,
     tags: ['Sessions'],
     summary: '查询会话详情',
     request: {
@@ -350,7 +361,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   const deleteSessionRoute = createRoute({
     method: 'delete',
-    path: '/v1/sessions/{sessionId}',
+    path: `${API_PREFIX}/v1/sessions/{sessionId}`,
     tags: ['Sessions'],
     summary: '删除会话并清理工作区目录',
     request: {
@@ -380,7 +391,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   const sendMessageRoute = createRoute({
     method: 'post',
-    path: '/v1/sessions/{sessionId}/messages',
+    path: `${API_PREFIX}/v1/sessions/{sessionId}/messages`,
     tags: ['Sessions'],
     summary: '在会话中发送消息（多轮对话 + AG-UI SSE + 审批/澄清）',
     description:
@@ -467,7 +478,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   const submitInteractionRoute = createRoute({
     method: 'post',
-    path: '/v1/sessions/{sessionId}/interactions/{interactionId}',
+    path: `${API_PREFIX}/v1/sessions/{sessionId}/interactions/{interactionId}`,
     tags: ['Interactions'],
     summary: '提交工具审批或澄清回答（支持单节点及多节点集群 Redis 跨 Pod 路由）',
     request: {
@@ -540,7 +551,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   const agUiRunRoute = createRoute({
     method: 'post',
-    path: '/v1/agui',
+    path: `${API_PREFIX}/v1/agui`,
     tags: ['AG-UI'],
     summary: '标准 AG-UI 协议入口 (RunAgentInput -> AG-UI SSE)',
     description: '直接对接前端 AG-UI Client，按 threadId 自动复用或创建会话。',
@@ -641,7 +652,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'get',
-      path: '/v1/capabilities',
+      path: `${API_PREFIX}/v1/capabilities`,
       tags: ['Management'],
       summary: '查询当前 Runtime 已加载的 Skills、MCP Servers 与网关配置',
       responses: {
@@ -675,7 +686,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'get',
-      path: '/v1/skills',
+      path: `${API_PREFIX}/v1/skills`,
       tags: ['Skills'],
       summary: '列出所有已安装的 Skills',
       responses: {
@@ -694,7 +705,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'get',
-      path: '/v1/skills/{name}',
+      path: `${API_PREFIX}/v1/skills/{name}`,
       tags: ['Skills'],
       summary: '获取指定 Skill 的完整 SKILL.md 内容',
       request: {
@@ -730,7 +741,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'put',
-      path: '/v1/skills/{name}',
+      path: `${API_PREFIX}/v1/skills/{name}`,
       tags: ['Skills'],
       summary: '在线创建或更新 Skill（热生效，无需重启 Pod 或重新出包）',
       request: {
@@ -766,7 +777,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'delete',
-      path: '/v1/skills/{name}',
+      path: `${API_PREFIX}/v1/skills/{name}`,
       tags: ['Skills'],
       summary: '删除指定 Skill',
       request: {
@@ -797,7 +808,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'get',
-      path: '/v1/config/system-prompt',
+      path: `${API_PREFIX}/v1/config/system-prompt`,
       tags: ['Management'],
       summary: '获取当前生效的默认系统提示词',
       responses: {
@@ -816,7 +827,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
   app.openapi(
     createRoute({
       method: 'put',
-      path: '/v1/config/system-prompt',
+      path: `${API_PREFIX}/v1/config/system-prompt`,
       tags: ['Management'],
       summary: '在线更新默认系统提示词（持久化至 PVC，热生效）',
       request: {
@@ -839,15 +850,15 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     },
   );
 
-  // --- OpenAPI 3.1 Document ---
+  // --- OpenAPI 3.1 Document (根路径与前缀路径均暴露) ---
 
-  app.doc('/openapi.json', {
+  const openApiDocConfig = {
     openapi: '3.1.0',
     info: {
-      title: 'Agent Runtime API',
+      title: 'agent-runtime-server',
       version: '1.1.0',
       description:
-        '企业级内网离线 Claude Code Agent Runtime：支持全自动无审批 SSE、前端多轮交互审批/澄清 SSE、标准 AG-UI 协议、Bifrost 双协议模型+MCP 网关、Skills/Prompt 在线热管理与 Langfuse 全链路可观测。',
+        '企业级内网离线 Claude Code Agent Runtime (agent-runtime-server)：支持全自动无审批 SSE、前端多轮交互审批/澄清 SSE、标准 AG-UI 协议、Bifrost 双协议模型+MCP 网关、Skills/Prompt 在线热管理与 Langfuse 全链路可观测。',
     },
     servers: [
       {
@@ -855,7 +866,10 @@ export function createApp(deps: AppDeps): OpenAPIHono {
         description: 'Current Runtime Endpoint',
       },
     ],
-  });
+  };
+
+  app.doc(`${API_PREFIX}/openapi.json`, openApiDocConfig);
+  app.doc('/openapi.json', openApiDocConfig);
 
   return app;
 }

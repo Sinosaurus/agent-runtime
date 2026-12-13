@@ -1,10 +1,10 @@
 # Nginx Ingress：
-# 1) agent-runtime.internal.local -> AG-UI SSE 长连接（关闭 buffering + 3600s 超时）
-# 2) bifrost-ui.internal.local    -> Bifrost Web 管理后台（可视化配置模型、密钥、MCP Server 与 OTel）
+# 1) /agent-runtime-server -> agent-runtime-server Service（关闭 buffering + 3600s 超时，专为 AG-UI SSE 优化）
+# 2) bifrost-ui.internal.local -> Bifrost Web 管理后台（可视化配置模型、密钥、MCP Server 与 OTel）
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: agent-runtime-ingress
+  name: agent-runtime-server-ingress
   namespace: agent-platform
   annotations:
     nginx.ingress.kubernetes.io/proxy-buffering: "off"
@@ -16,14 +16,14 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: agent-runtime.internal.local
+    - host: agent-runtime-server.internal.local
       http:
         paths:
-          - path: /
+          - path: /agent-runtime-server
             pathType: Prefix
             backend:
               service:
-                name: agent-runtime
+                name: agent-runtime-server
                 port:
                   number: 8080
     - host: bifrost-ui.internal.local

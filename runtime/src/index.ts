@@ -63,10 +63,10 @@ async function main(): Promise<void> {
       port: config.port,
     },
     (info) => {
-      logJson('info', 'agent-runtime started', {
+      logJson('info', 'agent-runtime-server started', {
         version: '1.1.0',
         address: `http://${info.address}:${info.port}`,
-        openapi: '/openapi.json',
+        openapi: '/agent-runtime-server/openapi.json',
         maxConcurrency: config.maxConcurrency,
         redisMode: config.redisMode,
         gateway: config.anthropicBaseUrl,
