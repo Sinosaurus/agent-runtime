@@ -69,7 +69,7 @@ agent-runtime/
 │   └── bifrost-llm-gateway.yaml      # ConfigMap/PVC/Deployment/Service (均命名为 bifrost-llm-gateway，含预置 config.json)
 ├── openapi/                          # 单 Pod 对应一份 openapi.json
 │   ├── agent-runtime-server.openapi.json  # 完整 OpenAPI 3.1 规范（全部 paths 带 /agent-runtime-server 前缀）
-│   └── bifrost-llm-gateway.openapi.json   # 空 paths 占位 OpenAPI 3.1 规范
+│   └── bifrost-llm-gateway.openapi.json   # 官方 Bifrost OSS OpenAPI 3.1 规范（459 paths，含 /anthropic/v1/messages 与 /api/providers 等）
 └── scripts/
     ├── build-offline-package.sh      # 联网机一键构建 linux/amd64 离线安装包
     ├── load-images.sh                # 内网校验 SHA256、导入镜像并推送至内网 Harbor
