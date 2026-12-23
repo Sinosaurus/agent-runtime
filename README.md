@@ -69,7 +69,7 @@ agent-runtime/
 │   └── bifrost-llm-gateway.yaml      # ConfigMap/PVC/Deployment/Service (均命名为 bifrost-llm-gateway，含预置 config.json)
 ├── openapi/                          # 单 Pod 对应一份 openapi.json
 │   ├── agent-runtime-server.openapi.json  # 完整 OpenAPI 3.1 规范（全部 paths 带 /agent-runtime-server 前缀）
-│   └── bifrost-llm-gateway.openapi.json   # 官方 Bifrost OSS OpenAPI 3.1 规范（459 paths，含 /anthropic/v1/messages 与 /api/providers 等）
+│   └── bifrost-llm-gateway.openapi.json   # 官方 Bifrost OSS OpenAPI 3.1 规范（459 paths，均带 /bifrost-llm-gateway 前缀）
 └── scripts/
     ├── build-offline-package.sh      # 联网机一键构建 linux/amd64 离线安装包
     ├── load-images.sh                # 内网校验 SHA256、导入镜像并推送至内网 Harbor
@@ -94,7 +94,7 @@ cd agent-runtime-server-k8s-amd64-v1.1.0
 2. 编辑 `k8s/agent-runtime-server.yaml` 中的 `ConfigMap`：
    * 确认 `ANTHROPIC_MODEL` / `ANTHROPIC_DEFAULT_*_MODEL` 与 Bifrost 中配置的 `<provider>/<model>` 完全一致；
    * 填入内网已部署的 `LANGFUSE_BASE_URL` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`；
-   * 排查纯对话阶段保持 `BIFROST_MCP_URL: ""`，Bifrost 配好 MCP 后再填入 `http://bifrost-llm-gateway.default.svc.cluster.local:8080/mcp`。
+   * 排查纯对话阶段保持 `BIFROST_MCP_URL: ""`，Bifrost 配好 MCP 后再填入 `http://bifrost-llm-gateway.default.svc.cluster.local:8080/bifrost-llm-gateway/mcp`。
 3. 按需修改两个文件里的 PVC `storageClassName`。
 
 ### 3. 一键部署到 K8s

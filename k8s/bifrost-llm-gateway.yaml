@@ -12,6 +12,8 @@ data:
   APP_PORT: "8080"
   APP_HOST: "0.0.0.0"
   APP_DIR: "/app/data"
+  # 统一路由前缀，便于前置网关转发识别（Web UI、API、/anthropic、/mcp 均挂在 /bifrost-llm-gateway 下）
+  BIFROST_BASE_PATH: "/bifrost-llm-gateway"
   # 1. 内网 OpenAI 兼容模型地址与密钥（vLLM / SGLang / Ollama 等）
   OPENAI_MODEL_API_BASE: "http://vllm-internal.ai-infra.svc.cluster.local:8000/v1"
   OPENAI_MODEL_API_KEY: "sk-vllm-CHANGEME"
@@ -22,6 +24,9 @@ data:
   # 说明：若各环境只需预置 OpenAI 兼容模型，可直接使用下方模板；如有调整可修改此处后清理旧 PVC 的 config.db 重启生效
   config.json: |
     {
+      "server": {
+        "base_path": "/bifrost-llm-gateway"
+      },
       "framework": {
         "pricing": {
           "pricing_url": "file:///opt/bifrost/pricing.json",

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Bifrost API",
+    "title": "bifrost-llm-gateway",
     "description": "Bifrost HTTP Transport API for AI model inference and gateway management.\n\nThis API provides a unified interface for interacting with multiple AI providers\nincluding OpenAI, Anthropic, Bedrock, Gemini, and more through a single API,\nalong with comprehensive management APIs for configuring and monitoring the gateway.\n\n## API Structure\n\n### Unified Inference API (`/v1/*`)\nThe primary API using Bifrost's unified format. Model parameters use the format\n`provider/model` (e.g., `openai/gpt-4`, `anthropic/claude-3-opus`).\n\n### Async Inference API (`/v1/async/*`)\nSubmit inference requests for asynchronous execution. Returns a job ID immediately\nand allows polling for results. Supports all inference types except batches, files,\nand containers.\n\n### Provider Integration APIs\nNative provider-format APIs for drop-in compatibility:\n- `/openai/*` - OpenAI-compatible API\n- `/anthropic/*` - Anthropic-compatible API\n- `/genai/*` - Google GenAI (Gemini) compatible API\n- `/bedrock/*` - AWS Bedrock compatible API\n- `/cohere/*` - Cohere compatible API\n\n### Framework Integration APIs\nMulti-provider proxy endpoints for AI frameworks:\n- `/litellm/*` - LiteLLM proxy with all provider formats\n- `/langchain/*` - LangChain compatible endpoints\n- `/pydanticai/*` - PydanticAI compatible endpoints\n\n### Management APIs (`/api/*`)\nAPIs for managing and monitoring the Bifrost gateway:\n- `/api/config` - Configuration management\n- `/api/providers` - Provider and API key management\n- `/api/plugins` - Plugin management\n- `/api/governance/*` - Virtual keys, teams, customers, budgets, rate limits, and pricing overrides\n- `/api/routing/*` - Model routers and their phrase suggestions\n- `/api/logs` - Log search and analytics\n- `/api/mcp/*` - MCP (Model Context Protocol) client management\n- `/api/session/*` - Authentication and session management\n- `/api/cache/*` - Cache management\n- `/health` - Health check endpoint\n\n## Fallbacks\nRequests can include fallback models that will be tried if the primary model fails.\n",
     "version": "1.0.0",
     "contact": {
@@ -227,7 +227,7 @@
     }
   ],
   "paths": {
-    "/v1/models": {
+    "/bifrost-llm-gateway/v1/models": {
       "get": {
         "operationId": "listModels",
         "summary": "List available models",
@@ -307,7 +307,7 @@
         ]
       }
     },
-    "/v1/chat/completions": {
+    "/bifrost-llm-gateway/v1/chat/completions": {
       "post": {
         "operationId": "createChatCompletion",
         "summary": "Create a chat completion",
@@ -707,7 +707,7 @@
         ]
       }
     },
-    "/v1/completions": {
+    "/bifrost-llm-gateway/v1/completions": {
       "post": {
         "operationId": "createTextCompletion",
         "summary": "Create a text completion",
@@ -1104,7 +1104,7 @@
         ]
       }
     },
-    "/v1/responses": {
+    "/bifrost-llm-gateway/v1/responses": {
       "post": {
         "operationId": "createResponse",
         "summary": "Create a response",
@@ -2125,7 +2125,7 @@
         ]
       }
     },
-    "/v1/ocr": {
+    "/bifrost-llm-gateway/v1/ocr": {
       "post": {
         "operationId": "performOCR",
         "summary": "Perform OCR",
@@ -2188,7 +2188,7 @@
         ]
       }
     },
-    "/v1/rerank": {
+    "/bifrost-llm-gateway/v1/rerank": {
       "post": {
         "operationId": "rerankDocuments",
         "summary": "Rerank documents",
@@ -2251,7 +2251,7 @@
         ]
       }
     },
-    "/v1/decisions": {
+    "/bifrost-llm-gateway/v1/decisions": {
       "post": {
         "operationId": "createDecision",
         "summary": "Evaluate a decision",
@@ -2347,7 +2347,7 @@
         ]
       }
     },
-    "/v1/embeddings": {
+    "/bifrost-llm-gateway/v1/embeddings": {
       "post": {
         "operationId": "createEmbedding",
         "summary": "Create embeddings",
@@ -2494,7 +2494,7 @@
         ]
       }
     },
-    "/v1/audio/speech": {
+    "/bifrost-llm-gateway/v1/audio/speech": {
       "post": {
         "operationId": "createSpeech",
         "summary": "Create speech",
@@ -2598,7 +2598,7 @@
         ]
       }
     },
-    "/v1/audio/transcriptions": {
+    "/bifrost-llm-gateway/v1/audio/transcriptions": {
       "post": {
         "operationId": "createTranscription",
         "summary": "Create transcription",
@@ -2739,7 +2739,7 @@
         ]
       }
     },
-    "/v1/images/generations": {
+    "/bifrost-llm-gateway/v1/images/generations": {
       "post": {
         "operationId": "imageGeneration",
         "summary": "Generate an image",
@@ -3226,7 +3226,7 @@
         ]
       }
     },
-    "/v1/images/edits": {
+    "/bifrost-llm-gateway/v1/images/edits": {
       "post": {
         "operationId": "imageEdit",
         "summary": "Edit an image",
@@ -3919,7 +3919,7 @@
         ]
       }
     },
-    "/v1/images/variations": {
+    "/bifrost-llm-gateway/v1/images/variations": {
       "post": {
         "operationId": "imageVariation",
         "summary": "Create Variation",
@@ -4181,7 +4181,7 @@
         ]
       }
     },
-    "/v1/videos": {
+    "/bifrost-llm-gateway/v1/videos": {
       "post": {
         "operationId": "videoGeneration",
         "summary": "Generate a video",
@@ -4646,7 +4646,7 @@
         ]
       }
     },
-    "/v1/videos/{video_id}": {
+    "/bifrost-llm-gateway/v1/videos/{video_id}": {
       "get": {
         "operationId": "videoRetrieve",
         "summary": "Retrieve a video generation job",
@@ -4940,7 +4940,7 @@
         ]
       }
     },
-    "/v1/videos/{video_id}/content": {
+    "/bifrost-llm-gateway/v1/videos/{video_id}/content": {
       "get": {
         "operationId": "videoDownload",
         "summary": "Download video content",
@@ -5035,7 +5035,7 @@
         ]
       }
     },
-    "/v1/videos/{video_id}/remix": {
+    "/bifrost-llm-gateway/v1/videos/{video_id}/remix": {
       "post": {
         "operationId": "videoRemix",
         "summary": "Remix a video",
@@ -5256,7 +5256,7 @@
         ]
       }
     },
-    "/v1/videos/edits": {
+    "/bifrost-llm-gateway/v1/videos/edits": {
       "post": {
         "operationId": "videoEdit",
         "summary": "Edit a video",
@@ -5577,7 +5577,7 @@
         ]
       }
     },
-    "/v1/responses/input_tokens": {
+    "/bifrost-llm-gateway/v1/responses/input_tokens": {
       "post": {
         "operationId": "countTokens",
         "summary": "Count tokens",
@@ -5640,7 +5640,7 @@
         ]
       }
     },
-    "/v1/responses/compact": {
+    "/bifrost-llm-gateway/v1/responses/compact": {
       "post": {
         "operationId": "createCompaction",
         "summary": "Compact context",
@@ -6767,7 +6767,7 @@
         ]
       }
     },
-    "/v1/responses/{response_id}": {
+    "/bifrost-llm-gateway/v1/responses/{response_id}": {
       "get": {
         "operationId": "retrieveResponse",
         "summary": "Retrieve a response",
@@ -7785,7 +7785,7 @@
         ]
       }
     },
-    "/v1/responses/{response_id}/cancel": {
+    "/bifrost-llm-gateway/v1/responses/{response_id}/cancel": {
       "post": {
         "operationId": "cancelResponse",
         "summary": "Cancel a response",
@@ -7867,7 +7867,7 @@
         ]
       }
     },
-    "/v1/responses/{response_id}/input_items": {
+    "/bifrost-llm-gateway/v1/responses/{response_id}/input_items": {
       "get": {
         "operationId": "listResponseInputItems",
         "summary": "List response input items",
@@ -7989,7 +7989,7 @@
         ]
       }
     },
-    "/v1/batches": {
+    "/bifrost-llm-gateway/v1/batches": {
       "post": {
         "operationId": "createBatch",
         "summary": "Create a batch job",
@@ -8139,7 +8139,7 @@
         ]
       }
     },
-    "/v1/batches/{batch_id}": {
+    "/bifrost-llm-gateway/v1/batches/{batch_id}": {
       "get": {
         "operationId": "retrieveBatch",
         "summary": "Retrieve a batch job",
@@ -8212,7 +8212,7 @@
         ]
       }
     },
-    "/v1/batches/{batch_id}/cancel": {
+    "/bifrost-llm-gateway/v1/batches/{batch_id}/cancel": {
       "post": {
         "operationId": "cancelBatch",
         "summary": "Cancel a batch job",
@@ -8344,7 +8344,7 @@
         ]
       }
     },
-    "/v1/batches/{batch_id}/results": {
+    "/bifrost-llm-gateway/v1/batches/{batch_id}/results": {
       "get": {
         "operationId": "getBatchResults",
         "summary": "Get batch results",
@@ -8478,7 +8478,7 @@
         ]
       }
     },
-    "/v1/files": {
+    "/bifrost-llm-gateway/v1/files": {
       "post": {
         "operationId": "uploadFile",
         "summary": "Upload a file",
@@ -8660,7 +8660,7 @@
         ]
       }
     },
-    "/v1/files/{file_id}": {
+    "/bifrost-llm-gateway/v1/files/{file_id}": {
       "get": {
         "operationId": "retrieveFile",
         "summary": "Retrieve file metadata",
@@ -8876,7 +8876,7 @@
         ]
       }
     },
-    "/v1/files/{file_id}/content": {
+    "/bifrost-llm-gateway/v1/files/{file_id}/content": {
       "get": {
         "operationId": "getFileContent",
         "summary": "Download file content",
@@ -8950,7 +8950,7 @@
         ]
       }
     },
-    "/v1/containers": {
+    "/bifrost-llm-gateway/v1/containers": {
       "post": {
         "operationId": "createContainer",
         "summary": "Create a container",
@@ -9295,7 +9295,7 @@
         ]
       }
     },
-    "/v1/containers/{container_id}": {
+    "/bifrost-llm-gateway/v1/containers/{container_id}": {
       "get": {
         "operationId": "retrieveContainer",
         "summary": "Retrieve a container",
@@ -9515,7 +9515,7 @@
         ]
       }
     },
-    "/v1/containers/{container_id}/files": {
+    "/bifrost-llm-gateway/v1/containers/{container_id}/files": {
       "post": {
         "operationId": "createContainerFile",
         "summary": "Create a file in a container",
@@ -9828,7 +9828,7 @@
         ]
       }
     },
-    "/v1/containers/{container_id}/files/{file_id}": {
+    "/bifrost-llm-gateway/v1/containers/{container_id}/files/{file_id}": {
       "get": {
         "operationId": "retrieveContainerFile",
         "summary": "Retrieve a file from a container",
@@ -10044,7 +10044,7 @@
         ]
       }
     },
-    "/v1/containers/{container_id}/files/{file_id}/content": {
+    "/bifrost-llm-gateway/v1/containers/{container_id}/files/{file_id}/content": {
       "get": {
         "operationId": "getContainerFileContent",
         "summary": "Download file content from a container",
@@ -10127,7 +10127,7 @@
         ]
       }
     },
-    "/v1/async/chat/completions": {
+    "/bifrost-llm-gateway/v1/async/chat/completions": {
       "post": {
         "operationId": "createAsyncChatCompletion",
         "summary": "Create async chat completion",
@@ -10208,7 +10208,7 @@
         ]
       }
     },
-    "/v1/async/completions": {
+    "/bifrost-llm-gateway/v1/async/completions": {
       "post": {
         "operationId": "createAsyncTextCompletion",
         "summary": "Create async text completion",
@@ -10289,7 +10289,7 @@
         ]
       }
     },
-    "/v1/async/responses": {
+    "/bifrost-llm-gateway/v1/async/responses": {
       "post": {
         "operationId": "createAsyncResponse",
         "summary": "Create async response",
@@ -10370,7 +10370,7 @@
         ]
       }
     },
-    "/v1/async/embeddings": {
+    "/bifrost-llm-gateway/v1/async/embeddings": {
       "post": {
         "operationId": "createAsyncEmbedding",
         "summary": "Create async embedding",
@@ -10451,7 +10451,7 @@
         ]
       }
     },
-    "/v1/async/audio/speech": {
+    "/bifrost-llm-gateway/v1/async/audio/speech": {
       "post": {
         "operationId": "createAsyncSpeech",
         "summary": "Create async speech",
@@ -10532,7 +10532,7 @@
         ]
       }
     },
-    "/v1/async/audio/transcriptions": {
+    "/bifrost-llm-gateway/v1/async/audio/transcriptions": {
       "post": {
         "operationId": "createAsyncTranscription",
         "summary": "Create async transcription",
@@ -10613,7 +10613,7 @@
         ]
       }
     },
-    "/v1/async/images/generations": {
+    "/bifrost-llm-gateway/v1/async/images/generations": {
       "post": {
         "operationId": "createAsyncImageGeneration",
         "summary": "Create async image generation",
@@ -10845,7 +10845,7 @@
         ]
       }
     },
-    "/v1/async/images/edits": {
+    "/bifrost-llm-gateway/v1/async/images/edits": {
       "post": {
         "operationId": "createAsyncImageEdit",
         "summary": "Create async image edit",
@@ -11293,7 +11293,7 @@
         ]
       }
     },
-    "/v1/async/images/variations": {
+    "/bifrost-llm-gateway/v1/async/images/variations": {
       "post": {
         "operationId": "createAsyncImageVariation",
         "summary": "Create async image variation",
@@ -11429,7 +11429,7 @@
         ]
       }
     },
-    "/v1/async/chat/completions/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/chat/completions/{job_id}": {
       "get": {
         "operationId": "getAsyncChatCompletionJob",
         "summary": "Get async chat completion job",
@@ -11487,7 +11487,7 @@
         ]
       }
     },
-    "/v1/async/completions/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/completions/{job_id}": {
       "get": {
         "operationId": "getAsyncTextCompletionJob",
         "summary": "Get async text completion job",
@@ -11545,7 +11545,7 @@
         ]
       }
     },
-    "/v1/async/responses/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/responses/{job_id}": {
       "get": {
         "operationId": "getAsyncResponseJob",
         "summary": "Get async response job",
@@ -11603,7 +11603,7 @@
         ]
       }
     },
-    "/v1/async/embeddings/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/embeddings/{job_id}": {
       "get": {
         "operationId": "getAsyncEmbeddingJob",
         "summary": "Get async embedding job",
@@ -11661,7 +11661,7 @@
         ]
       }
     },
-    "/v1/async/audio/speech/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/audio/speech/{job_id}": {
       "get": {
         "operationId": "getAsyncSpeechJob",
         "summary": "Get async speech job",
@@ -11719,7 +11719,7 @@
         ]
       }
     },
-    "/v1/async/audio/transcriptions/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/audio/transcriptions/{job_id}": {
       "get": {
         "operationId": "getAsyncTranscriptionJob",
         "summary": "Get async transcription job",
@@ -11777,7 +11777,7 @@
         ]
       }
     },
-    "/v1/async/images/generations/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/images/generations/{job_id}": {
       "get": {
         "operationId": "getAsyncImageGenerationJob",
         "summary": "Get async image generation job",
@@ -11835,7 +11835,7 @@
         ]
       }
     },
-    "/v1/async/images/edits/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/images/edits/{job_id}": {
       "get": {
         "operationId": "getAsyncImageEditJob",
         "summary": "Get async image edit job",
@@ -11893,7 +11893,7 @@
         ]
       }
     },
-    "/v1/async/images/variations/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/images/variations/{job_id}": {
       "get": {
         "operationId": "getAsyncImageVariationJob",
         "summary": "Get async image variation job",
@@ -11951,7 +11951,7 @@
         ]
       }
     },
-    "/v1/async/rerank": {
+    "/bifrost-llm-gateway/v1/async/rerank": {
       "post": {
         "operationId": "createAsyncRerank",
         "summary": "Create async rerank",
@@ -12032,7 +12032,7 @@
         ]
       }
     },
-    "/v1/async/rerank/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/rerank/{job_id}": {
       "get": {
         "operationId": "getAsyncRerankJob",
         "summary": "Get async rerank job",
@@ -12090,7 +12090,7 @@
         ]
       }
     },
-    "/v1/async/ocr": {
+    "/bifrost-llm-gateway/v1/async/ocr": {
       "post": {
         "operationId": "createAsyncOCR",
         "summary": "Create async OCR job",
@@ -12158,7 +12158,7 @@
         ]
       }
     },
-    "/v1/async/ocr/{job_id}": {
+    "/bifrost-llm-gateway/v1/async/ocr/{job_id}": {
       "get": {
         "operationId": "getAsyncOCRJob",
         "summary": "Get async OCR job",
@@ -12216,7 +12216,7 @@
         ]
       }
     },
-    "/v1/realtime": {
+    "/bifrost-llm-gateway/v1/realtime": {
       "get": {
         "operationId": "connectRealtime",
         "summary": "Realtime API WebSocket",
@@ -12289,7 +12289,7 @@
         ]
       }
     },
-    "/v1/realtime/calls": {
+    "/bifrost-llm-gateway/v1/realtime/calls": {
       "post": {
         "operationId": "createRealtimeCall",
         "summary": "Realtime WebRTC SDP exchange",
@@ -12368,7 +12368,7 @@
         ]
       }
     },
-    "/v1/realtime/client_secrets": {
+    "/bifrost-llm-gateway/v1/realtime/client_secrets": {
       "post": {
         "operationId": "createRealtimeClientSecret",
         "summary": "Mint a realtime ephemeral client secret",
@@ -12436,7 +12436,7 @@
         ]
       }
     },
-    "/v1/realtime/sessions": {
+    "/bifrost-llm-gateway/v1/realtime/sessions": {
       "post": {
         "operationId": "createRealtimeSession",
         "summary": "Mint a realtime session (legacy alias)",
@@ -12504,7 +12504,7 @@
         ]
       }
     },
-    "/openai/v1/chat/completions": {
+    "/bifrost-llm-gateway/openai/v1/chat/completions": {
       "post": {
         "operationId": "openaiCreateChatCompletion",
         "summary": "Create chat completion (OpenAI format)",
@@ -12863,7 +12863,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/chat/completions": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/chat/completions": {
       "post": {
         "operationId": "azureCreateChatCompletion",
         "summary": "Create chat completion (Azure OpenAI)",
@@ -13199,7 +13199,7 @@
         ]
       }
     },
-    "/openai/v1/completions": {
+    "/bifrost-llm-gateway/openai/v1/completions": {
       "post": {
         "operationId": "openaiCreateTextCompletion",
         "summary": "Create text completion (OpenAI format)",
@@ -13512,7 +13512,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/completions": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/completions": {
       "post": {
         "operationId": "azureCreateTextCompletion",
         "summary": "Create text completion (Azure OpenAI)",
@@ -13843,7 +13843,7 @@
         ]
       }
     },
-    "/openai/v1/responses": {
+    "/bifrost-llm-gateway/openai/v1/responses": {
       "post": {
         "operationId": "openaiCreateResponse",
         "summary": "Create response (OpenAI Responses API)",
@@ -14822,7 +14822,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/responses": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/responses": {
       "post": {
         "operationId": "azureCreateResponse",
         "summary": "Create response (Azure OpenAI)",
@@ -15724,7 +15724,7 @@
         ]
       }
     },
-    "/openai/v1/responses/input_tokens": {
+    "/bifrost-llm-gateway/openai/v1/responses/input_tokens": {
       "post": {
         "operationId": "openaiCountInputTokens",
         "summary": "Count input tokens",
@@ -15787,7 +15787,7 @@
         ]
       }
     },
-    "/openai/v1/responses/{response_id}": {
+    "/bifrost-llm-gateway/openai/v1/responses/{response_id}": {
       "get": {
         "operationId": "openaiRetrieveResponse",
         "summary": "Retrieve a response (OpenAI format)",
@@ -16805,7 +16805,7 @@
         ]
       }
     },
-    "/openai/v1/responses/{response_id}/cancel": {
+    "/bifrost-llm-gateway/openai/v1/responses/{response_id}/cancel": {
       "post": {
         "operationId": "openaiCancelResponse",
         "summary": "Cancel a response (OpenAI format)",
@@ -16887,7 +16887,7 @@
         ]
       }
     },
-    "/openai/v1/responses/{response_id}/input_items": {
+    "/bifrost-llm-gateway/openai/v1/responses/{response_id}/input_items": {
       "get": {
         "operationId": "openaiListResponseInputItems",
         "summary": "List response input items (OpenAI format)",
@@ -17009,7 +17009,7 @@
         ]
       }
     },
-    "/openai/v1/responses/compact": {
+    "/bifrost-llm-gateway/openai/v1/responses/compact": {
       "post": {
         "operationId": "openaiCreateCompaction",
         "summary": "Compact context (OpenAI)",
@@ -18136,7 +18136,7 @@
         ]
       }
     },
-    "/openai/v1/decisions": {
+    "/bifrost-llm-gateway/openai/v1/decisions": {
       "post": {
         "operationId": "openaiCreateDecision",
         "summary": "Evaluate a decision (OpenAI format)",
@@ -18199,7 +18199,7 @@
         ]
       }
     },
-    "/openai/v1/embeddings": {
+    "/bifrost-llm-gateway/openai/v1/embeddings": {
       "post": {
         "operationId": "openaiCreateEmbedding",
         "summary": "Create embeddings (OpenAI format)",
@@ -18262,7 +18262,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/embeddings": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/embeddings": {
       "post": {
         "operationId": "azureCreateEmbedding",
         "summary": "Create embeddings (Azure OpenAI)",
@@ -18343,7 +18343,7 @@
         ]
       }
     },
-    "/openai/v1/audio/speech": {
+    "/bifrost-llm-gateway/openai/v1/audio/speech": {
       "post": {
         "operationId": "openaiCreateSpeech",
         "summary": "Create speech (OpenAI TTS)",
@@ -18460,7 +18460,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/audio/speech": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/audio/speech": {
       "post": {
         "operationId": "azureCreateSpeech",
         "summary": "Create speech (Azure OpenAI TTS)",
@@ -18595,7 +18595,7 @@
         ]
       }
     },
-    "/openai/v1/audio/transcriptions": {
+    "/bifrost-llm-gateway/openai/v1/audio/transcriptions": {
       "post": {
         "operationId": "openaiCreateTranscription",
         "summary": "Create transcription (OpenAI Whisper)",
@@ -18736,7 +18736,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/audio/transcriptions": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/audio/transcriptions": {
       "post": {
         "operationId": "azureCreateTranscription",
         "summary": "Create transcription (Azure OpenAI)",
@@ -18895,7 +18895,7 @@
         ]
       }
     },
-    "/openai/v1/models": {
+    "/bifrost-llm-gateway/openai/v1/models": {
       "get": {
         "operationId": "openaiListModels",
         "summary": "List models (OpenAI format)",
@@ -18948,7 +18948,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/models": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/models": {
       "get": {
         "operationId": "azureListModels",
         "summary": "List models (Azure OpenAI)",
@@ -19019,7 +19019,7 @@
         ]
       }
     },
-    "/openai/v1/batches": {
+    "/bifrost-llm-gateway/openai/v1/batches": {
       "post": {
         "operationId": "openaiCreateBatch",
         "summary": "Create batch job (OpenAI format)",
@@ -19160,7 +19160,7 @@
         ]
       }
     },
-    "/openai/v1/batches/{batch_id}": {
+    "/bifrost-llm-gateway/openai/v1/batches/{batch_id}": {
       "get": {
         "operationId": "openaiRetrieveBatch",
         "summary": "Retrieve batch job (OpenAI format)",
@@ -19232,7 +19232,7 @@
         ]
       }
     },
-    "/openai/v1/batches/{batch_id}/cancel": {
+    "/bifrost-llm-gateway/openai/v1/batches/{batch_id}/cancel": {
       "post": {
         "operationId": "openaiCancelBatch",
         "summary": "Cancel batch job (OpenAI format)",
@@ -19363,7 +19363,7 @@
         ]
       }
     },
-    "/openai/v1/images/generations": {
+    "/bifrost-llm-gateway/openai/v1/images/generations": {
       "post": {
         "operationId": "openaiCreateImage",
         "summary": "Create image",
@@ -19714,7 +19714,7 @@
         ]
       }
     },
-    "/openai/openai/deployments/{deployment-id}/images/generations": {
+    "/bifrost-llm-gateway/openai/openai/deployments/{deployment-id}/images/generations": {
       "post": {
         "operationId": "azureCreateImage",
         "summary": "Create image (Azure OpenAI)",
@@ -20085,7 +20085,7 @@
         ]
       }
     },
-    "/openai/v1/files": {
+    "/bifrost-llm-gateway/openai/v1/files": {
       "post": {
         "operationId": "openaiUploadFile",
         "summary": "Upload file (OpenAI format)",
@@ -20316,7 +20316,7 @@
         ]
       }
     },
-    "/openai/v1/files/{file_id}": {
+    "/bifrost-llm-gateway/openai/v1/files/{file_id}": {
       "get": {
         "operationId": "openaiRetrieveFile",
         "summary": "Retrieve file metadata (OpenAI format)",
@@ -20530,7 +20530,7 @@
         ]
       }
     },
-    "/openai/v1/files/{file_id}/content": {
+    "/bifrost-llm-gateway/openai/v1/files/{file_id}/content": {
       "get": {
         "operationId": "openaiGetFileContent",
         "summary": "Get file content (OpenAI format)",
@@ -20603,7 +20603,7 @@
         ]
       }
     },
-    "/openai/v1/containers": {
+    "/bifrost-llm-gateway/openai/v1/containers": {
       "post": {
         "operationId": "openaiCreateContainer",
         "summary": "Create container (OpenAI format)",
@@ -20944,7 +20944,7 @@
         ]
       }
     },
-    "/openai/v1/containers/{container_id}": {
+    "/bifrost-llm-gateway/openai/v1/containers/{container_id}": {
       "get": {
         "operationId": "openaiRetrieveContainer",
         "summary": "Retrieve container (OpenAI format)",
@@ -21162,7 +21162,7 @@
         ]
       }
     },
-    "/openai/v1/containers/{container_id}/files": {
+    "/bifrost-llm-gateway/openai/v1/containers/{container_id}/files": {
       "post": {
         "operationId": "openaiCreateContainerFile",
         "summary": "Create file in container (OpenAI format)",
@@ -21471,7 +21471,7 @@
         ]
       }
     },
-    "/openai/v1/containers/{container_id}/files/{file_id}": {
+    "/bifrost-llm-gateway/openai/v1/containers/{container_id}/files/{file_id}": {
       "get": {
         "operationId": "openaiRetrieveContainerFile",
         "summary": "Retrieve file from container (OpenAI format)",
@@ -21685,7 +21685,7 @@
         ]
       }
     },
-    "/openai/v1/containers/{container_id}/files/{file_id}/content": {
+    "/bifrost-llm-gateway/openai/v1/containers/{container_id}/files/{file_id}/content": {
       "get": {
         "operationId": "openaiGetContainerFileContent",
         "summary": "Get file content from container (OpenAI format)",
@@ -21767,7 +21767,7 @@
         ]
       }
     },
-    "/openai/v1/videos": {
+    "/bifrost-llm-gateway/openai/v1/videos": {
       "post": {
         "operationId": "openaiCreateVideo",
         "summary": "Create a video generation",
@@ -21943,7 +21943,7 @@
         ]
       }
     },
-    "/openai/v1/videos/{video_id}": {
+    "/bifrost-llm-gateway/openai/v1/videos/{video_id}": {
       "get": {
         "operationId": "openaiRetrieveVideo",
         "summary": "Retrieve a video generation",
@@ -22075,7 +22075,7 @@
         ]
       }
     },
-    "/openai/v1/videos/{video_id}/content": {
+    "/bifrost-llm-gateway/openai/v1/videos/{video_id}/content": {
       "get": {
         "operationId": "openaiDownloadVideo",
         "summary": "Download generated video content",
@@ -22138,7 +22138,7 @@
         ]
       }
     },
-    "/openai/v1/videos/{video_id}/remix": {
+    "/bifrost-llm-gateway/openai/v1/videos/{video_id}/remix": {
       "post": {
         "operationId": "openaiRemixVideo",
         "summary": "Remix an existing video",
@@ -22214,7 +22214,7 @@
         ]
       }
     },
-    "/openai/v1/realtime": {
+    "/bifrost-llm-gateway/openai/v1/realtime": {
       "get": {
         "operationId": "openaiRealtimeWebSocket",
         "summary": "WebSocket Realtime (OpenAI alias)",
@@ -22290,7 +22290,7 @@
         ]
       }
     },
-    "/openai/v1/realtime/calls": {
+    "/bifrost-llm-gateway/openai/v1/realtime/calls": {
       "post": {
         "operationId": "openaiRealtimeCall",
         "summary": "WebRTC Realtime SDP exchange (OpenAI alias)",
@@ -22369,7 +22369,7 @@
         ]
       }
     },
-    "/openai/v1/realtime/client_secrets": {
+    "/bifrost-llm-gateway/openai/v1/realtime/client_secrets": {
       "post": {
         "operationId": "openaiRealtimeClientSecret",
         "summary": "Create realtime client secret (OpenAI alias)",
@@ -22435,7 +22435,7 @@
         ]
       }
     },
-    "/openai/v1/realtime/sessions": {
+    "/bifrost-llm-gateway/openai/v1/realtime/sessions": {
       "post": {
         "operationId": "openaiRealtimeSession",
         "summary": "Create realtime session (OpenAI alias)",
@@ -22501,7 +22501,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages": {
+    "/bifrost-llm-gateway/anthropic/v1/messages": {
       "post": {
         "operationId": "anthropicCreateMessage",
         "summary": "Create message (Anthropic format)",
@@ -22767,7 +22767,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages/{path}": {
+    "/bifrost-llm-gateway/anthropic/v1/messages/{path}": {
       "post": {
         "operationId": "anthropicCreateMessageWildcard",
         "summary": "Create message (Anthropic format) - wildcard",
@@ -22982,7 +22982,7 @@
         ]
       }
     },
-    "/anthropic/v1/complete": {
+    "/bifrost-llm-gateway/anthropic/v1/complete": {
       "post": {
         "operationId": "anthropicCreateComplete",
         "summary": "Create completion (Anthropic legacy format)",
@@ -23160,7 +23160,7 @@
         ]
       }
     },
-    "/anthropic/v1/models": {
+    "/bifrost-llm-gateway/anthropic/v1/models": {
       "get": {
         "operationId": "anthropicListModels",
         "summary": "List models (Anthropic format)",
@@ -23277,7 +23277,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages/count_tokens": {
+    "/bifrost-llm-gateway/anthropic/v1/messages/count_tokens": {
       "post": {
         "operationId": "anthropicCountTokens",
         "summary": "Count tokens (Anthropic format)",
@@ -23388,7 +23388,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages/batches": {
+    "/bifrost-llm-gateway/anthropic/v1/messages/batches": {
       "post": {
         "operationId": "anthropicCreateBatch",
         "summary": "Create batch job (Anthropic format)",
@@ -23786,7 +23786,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages/batches/{batch_id}": {
+    "/bifrost-llm-gateway/anthropic/v1/messages/batches/{batch_id}": {
       "get": {
         "operationId": "anthropicRetrieveBatch",
         "summary": "Retrieve batch job (Anthropic format)",
@@ -23960,7 +23960,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages/batches/{batch_id}/cancel": {
+    "/bifrost-llm-gateway/anthropic/v1/messages/batches/{batch_id}/cancel": {
       "post": {
         "operationId": "anthropicCancelBatch",
         "summary": "Cancel batch job (Anthropic format)",
@@ -24134,7 +24134,7 @@
         ]
       }
     },
-    "/anthropic/v1/messages/batches/{batch_id}/results": {
+    "/bifrost-llm-gateway/anthropic/v1/messages/batches/{batch_id}/results": {
       "get": {
         "operationId": "anthropicGetBatchResults",
         "summary": "Get batch results (Anthropic format)",
@@ -24244,7 +24244,7 @@
         ]
       }
     },
-    "/anthropic/v1/files": {
+    "/bifrost-llm-gateway/anthropic/v1/files": {
       "post": {
         "operationId": "anthropicUploadFile",
         "summary": "Upload file (Anthropic format)",
@@ -24560,7 +24560,7 @@
         ]
       }
     },
-    "/anthropic/v1/files/{file_id}/content": {
+    "/bifrost-llm-gateway/anthropic/v1/files/{file_id}/content": {
       "get": {
         "operationId": "anthropicGetFileContent",
         "summary": "Get file content (Anthropic format)",
@@ -24731,7 +24731,7 @@
         ]
       }
     },
-    "/anthropic/v1/files/{file_id}": {
+    "/bifrost-llm-gateway/anthropic/v1/files/{file_id}": {
       "delete": {
         "operationId": "anthropicDeleteFile",
         "summary": "Delete file (Anthropic format)",
@@ -24850,7 +24850,7 @@
         ]
       }
     },
-    "/genai/v1beta/models/{model}:generateContent": {
+    "/bifrost-llm-gateway/genai/v1beta/models/{model}:generateContent": {
       "post": {
         "operationId": "geminiGenerateContent",
         "summary": "Generate content (Gemini format)",
@@ -24924,7 +24924,7 @@
         ]
       }
     },
-    "/genai/v1beta/models/{model}:streamGenerateContent": {
+    "/bifrost-llm-gateway/genai/v1beta/models/{model}:streamGenerateContent": {
       "post": {
         "operationId": "geminiStreamGenerateContent",
         "summary": "Stream generate content (Gemini format)",
@@ -24998,7 +24998,7 @@
         ]
       }
     },
-    "/genai/v1beta/models/{model}:embedContent": {
+    "/bifrost-llm-gateway/genai/v1beta/models/{model}:embedContent": {
       "post": {
         "operationId": "geminiEmbedContent",
         "summary": "Embed content (Gemini format)",
@@ -25072,7 +25072,7 @@
         ]
       }
     },
-    "/genai/v1beta/models/{model}:countTokens": {
+    "/bifrost-llm-gateway/genai/v1beta/models/{model}:countTokens": {
       "post": {
         "operationId": "geminiCountTokens",
         "summary": "Count tokens (Gemini format)",
@@ -25199,7 +25199,7 @@
         ]
       }
     },
-    "/genai/v1beta/models/{model}:predict": {
+    "/bifrost-llm-gateway/genai/v1beta/models/{model}:predict": {
       "post": {
         "operationId": "geminiGenerateImage",
         "summary": "Generate image (Gemini format)",
@@ -25278,7 +25278,7 @@
         ]
       }
     },
-    "/genai/v1beta/models": {
+    "/bifrost-llm-gateway/genai/v1beta/models": {
       "get": {
         "operationId": "geminiListModels",
         "summary": "List models (Gemini format)",
@@ -25349,7 +25349,7 @@
         ]
       }
     },
-    "/genai/upload/v1beta/files": {
+    "/bifrost-llm-gateway/genai/upload/v1beta/files": {
       "post": {
         "operationId": "geminiUploadFile",
         "summary": "Upload file (Gemini format)",
@@ -25512,7 +25512,7 @@
         ]
       }
     },
-    "/genai/v1beta/files": {
+    "/bifrost-llm-gateway/genai/v1beta/files": {
       "get": {
         "operationId": "geminiListFiles",
         "summary": "List files (Gemini format)",
@@ -25657,7 +25657,7 @@
         ]
       }
     },
-    "/genai/v1beta/files/{file_id}": {
+    "/bifrost-llm-gateway/genai/v1beta/files/{file_id}": {
       "get": {
         "operationId": "geminiRetrieveFile",
         "summary": "Retrieve file (Gemini format)",
@@ -25847,7 +25847,7 @@
         ]
       }
     },
-    "/genai/v1beta/batches": {
+    "/bifrost-llm-gateway/genai/v1beta/batches": {
       "get": {
         "operationId": "geminiListBatches",
         "summary": "List batch jobs (Gemini format)",
@@ -25919,7 +25919,7 @@
         ]
       }
     },
-    "/genai/v1beta/batches/{batch_id}": {
+    "/bifrost-llm-gateway/genai/v1beta/batches/{batch_id}": {
       "get": {
         "operationId": "geminiRetrieveBatch",
         "summary": "Retrieve a batch job (Gemini format)",
@@ -26106,7 +26106,7 @@
         ]
       }
     },
-    "/genai/v1beta/cachedContents": {
+    "/bifrost-llm-gateway/genai/v1beta/cachedContents": {
       "post": {
         "operationId": "geminiCreateCachedContent",
         "summary": "Create cached content (Gemini format)",
@@ -26283,7 +26283,7 @@
         ]
       }
     },
-    "/genai/v1beta/cachedContents/{cached_id}": {
+    "/bifrost-llm-gateway/genai/v1beta/cachedContents/{cached_id}": {
       "get": {
         "operationId": "geminiRetrieveCachedContent",
         "summary": "Retrieve cached content (Gemini format)",
@@ -26483,7 +26483,7 @@
         ]
       }
     },
-    "/genai/v1/rank": {
+    "/bifrost-llm-gateway/genai/v1/rank": {
       "post": {
         "operationId": "vertexRank",
         "summary": "Rerank documents (Vertex Rank)",
@@ -26581,7 +26581,7 @@
         ]
       }
     },
-    "/genai/v1beta/interactions": {
+    "/bifrost-llm-gateway/genai/v1beta/interactions": {
       "post": {
         "operationId": "genaiCreateInteraction",
         "summary": "Create an interaction",
@@ -26726,7 +26726,7 @@
         ]
       }
     },
-    "/genai/v1beta/interactions/{interaction_id}": {
+    "/bifrost-llm-gateway/genai/v1beta/interactions/{interaction_id}": {
       "get": {
         "operationId": "genaiGetInteraction",
         "summary": "Get an interaction",
@@ -26843,7 +26843,7 @@
         ]
       }
     },
-    "/genai/v1beta/interactions/{interaction_id}/cancel": {
+    "/bifrost-llm-gateway/genai/v1beta/interactions/{interaction_id}/cancel": {
       "post": {
         "operationId": "genaiCancelInteraction",
         "summary": "Cancel a background interaction",
@@ -26893,7 +26893,7 @@
         ]
       }
     },
-    "/genai/v1beta/models/{model}/operations/{operation_id}": {
+    "/bifrost-llm-gateway/genai/v1beta/models/{model}/operations/{operation_id}": {
       "get": {
         "operationId": "geminiRetrieveVideoOperation",
         "summary": "Retrieve video generation operation (Gemini format)",
@@ -26967,7 +26967,7 @@
         ]
       }
     },
-    "/bedrock/model/{modelId}/converse": {
+    "/bifrost-llm-gateway/bedrock/model/{modelId}/converse": {
       "post": {
         "operationId": "bedrockConverse",
         "summary": "Converse with model (Bedrock format)",
@@ -27041,7 +27041,7 @@
         ]
       }
     },
-    "/bedrock/model/{modelId}/converse-stream": {
+    "/bifrost-llm-gateway/bedrock/model/{modelId}/converse-stream": {
       "post": {
         "operationId": "bedrockConverseStream",
         "summary": "Stream converse with model (Bedrock format)",
@@ -27212,7 +27212,7 @@
         ]
       }
     },
-    "/bedrock/model/{modelId}/invoke": {
+    "/bifrost-llm-gateway/bedrock/model/{modelId}/invoke": {
       "post": {
         "operationId": "bedrockInvokeModel",
         "summary": "Invoke model (Bedrock format)",
@@ -27286,7 +27286,7 @@
         ]
       }
     },
-    "/bedrock/model/{modelId}/invoke-with-response-stream": {
+    "/bifrost-llm-gateway/bedrock/model/{modelId}/invoke-with-response-stream": {
       "post": {
         "operationId": "bedrockInvokeModelStream",
         "summary": "Invoke model with streaming (Bedrock format)",
@@ -27361,7 +27361,7 @@
         ]
       }
     },
-    "/bedrock/model/{modelId}/count-tokens": {
+    "/bifrost-llm-gateway/bedrock/model/{modelId}/count-tokens": {
       "post": {
         "operationId": "bedrockCountTokens",
         "summary": "Count tokens (Bedrock format)",
@@ -27459,7 +27459,7 @@
         ]
       }
     },
-    "/bedrock/model-invocation-job": {
+    "/bifrost-llm-gateway/bedrock/model-invocation-job": {
       "post": {
         "operationId": "bedrockCreateBatchJob",
         "summary": "Create batch inference job (Bedrock format)",
@@ -27533,7 +27533,7 @@
         ]
       }
     },
-    "/bedrock/model-invocation-jobs": {
+    "/bifrost-llm-gateway/bedrock/model-invocation-jobs": {
       "get": {
         "operationId": "bedrockListBatchJobs",
         "summary": "List batch inference jobs (Bedrock format)",
@@ -27681,7 +27681,7 @@
         ]
       }
     },
-    "/bedrock/model-invocation-job/{job_arn}": {
+    "/bifrost-llm-gateway/bedrock/model-invocation-job/{job_arn}": {
       "get": {
         "operationId": "bedrockRetrieveBatchJob",
         "summary": "Retrieve batch inference job (Bedrock format)",
@@ -27754,7 +27754,7 @@
         ]
       }
     },
-    "/bedrock/model-invocation-job/{job_arn}/stop": {
+    "/bifrost-llm-gateway/bedrock/model-invocation-job/{job_arn}/stop": {
       "post": {
         "operationId": "bedrockCancelBatchJob",
         "summary": "Cancel batch inference job (Bedrock format)",
@@ -27835,7 +27835,7 @@
         ]
       }
     },
-    "/bedrock/files/{bucket}": {
+    "/bifrost-llm-gateway/bedrock/files/{bucket}": {
       "get": {
         "operationId": "bedrockS3ListObjects",
         "summary": "S3-compatible ListObjectsV2",
@@ -27922,7 +27922,7 @@
         ]
       }
     },
-    "/bedrock/files/{bucket}/{key}": {
+    "/bifrost-llm-gateway/bedrock/files/{bucket}/{key}": {
       "put": {
         "operationId": "bedrockS3PutObject",
         "summary": "S3-compatible PutObject",
@@ -28189,7 +28189,7 @@
         ]
       }
     },
-    "/cohere/v2/chat": {
+    "/bifrost-llm-gateway/cohere/v2/chat": {
       "post": {
         "operationId": "cohereChatV2",
         "summary": "Chat with model (Cohere v2 format)",
@@ -28587,7 +28587,7 @@
         ]
       }
     },
-    "/cohere/v2/embed": {
+    "/bifrost-llm-gateway/cohere/v2/embed": {
       "post": {
         "operationId": "cohereEmbedV2",
         "summary": "Create embeddings (Cohere v2 format)",
@@ -28650,7 +28650,7 @@
         ]
       }
     },
-    "/cohere/v2/rerank": {
+    "/bifrost-llm-gateway/cohere/v2/rerank": {
       "post": {
         "operationId": "cohereRerank",
         "summary": "Rerank documents (Cohere format)",
@@ -28792,7 +28792,7 @@
         ]
       }
     },
-    "/typesafe/v1/systemone": {
+    "/bifrost-llm-gateway/typesafe/v1/systemone": {
       "post": {
         "operationId": "typesafeSystemOne",
         "summary": "Evaluate state (Typesafe format)",
@@ -29083,7 +29083,7 @@
         ]
       }
     },
-    "/typesafe/v1/models": {
+    "/bifrost-llm-gateway/typesafe/v1/models": {
       "get": {
         "operationId": "typesafeListModels",
         "summary": "List models (Typesafe format)",
@@ -29163,7 +29163,7 @@
         ]
       }
     },
-    "/cohere/v1/tokenize": {
+    "/bifrost-llm-gateway/cohere/v1/tokenize": {
       "post": {
         "operationId": "cohereTokenize",
         "summary": "Tokenize text (Cohere format)",
@@ -29226,7 +29226,7 @@
         ]
       }
     },
-    "/cursor/v1/chat/completions": {
+    "/bifrost-llm-gateway/cursor/v1/chat/completions": {
       "post": {
         "operationId": "cursorChatCompletions",
         "summary": "Cursor hybrid chat completions",
@@ -29542,7 +29542,7 @@
         ]
       }
     },
-    "/cursor/v1/models": {
+    "/bifrost-llm-gateway/cursor/v1/models": {
       "get": {
         "operationId": "cursorListModels",
         "summary": "List models (Cursor)",
@@ -29586,7 +29586,7 @@
         ]
       }
     },
-    "/cursor/v1/complete": {
+    "/bifrost-llm-gateway/cursor/v1/complete": {
       "post": {
         "operationId": "cursorAnthropicComplete",
         "summary": "Anthropic complete (Cursor mount)",
@@ -29665,7 +29665,7 @@
         ]
       }
     },
-    "/cursor/v1/messages": {
+    "/bifrost-llm-gateway/cursor/v1/messages": {
       "post": {
         "operationId": "cursorAnthropicMessages",
         "summary": "Anthropic messages (Cursor mount)",
@@ -29869,7 +29869,7 @@
         ]
       }
     },
-    "/cursor/v1/messages/{path}": {
+    "/bifrost-llm-gateway/cursor/v1/messages/{path}": {
       "post": {
         "operationId": "cursorAnthropicMessagesWildcard",
         "summary": "Anthropic messages — wildcard (Cursor mount)",
@@ -29980,7 +29980,7 @@
         ]
       }
     },
-    "/cursor/v1/messages/count_tokens": {
+    "/bifrost-llm-gateway/cursor/v1/messages/count_tokens": {
       "post": {
         "operationId": "cursorAnthropicCountTokens",
         "summary": "Anthropic count tokens (Cursor mount)",
@@ -30024,7 +30024,7 @@
         ]
       }
     },
-    "/cursor/v1beta/models": {
+    "/bifrost-llm-gateway/cursor/v1beta/models": {
       "get": {
         "operationId": "cursorGeminiListModels",
         "summary": "Gemini list models (Cursor mount)",
@@ -30058,7 +30058,7 @@
         ]
       }
     },
-    "/cursor/v1beta/models/{model}": {
+    "/bifrost-llm-gateway/cursor/v1beta/models/{model}": {
       "post": {
         "operationId": "cursorGeminiModelAction",
         "summary": "Gemini model action (Cursor mount)",
@@ -30112,7 +30112,7 @@
         ]
       }
     },
-    "/cursor/v1beta/models/{model}/operations/{operation_id}": {
+    "/bifrost-llm-gateway/cursor/v1beta/models/{model}/operations/{operation_id}": {
       "get": {
         "operationId": "cursorGeminiRetrieveVideoOperation",
         "summary": "Gemini video operation polling (Cursor mount)",
@@ -30163,7 +30163,7 @@
         ]
       }
     },
-    "/cursor/v1/rank": {
+    "/bifrost-llm-gateway/cursor/v1/rank": {
       "post": {
         "operationId": "cursorVertexRank",
         "summary": "Vertex rank (Cursor mount)",
@@ -30208,7 +30208,7 @@
         ]
       }
     },
-    "/cursor/model/{modelId}/converse": {
+    "/bifrost-llm-gateway/cursor/model/{modelId}/converse": {
       "post": {
         "operationId": "cursorBedrockConverse",
         "summary": "Bedrock converse (Cursor mount)",
@@ -30260,7 +30260,7 @@
         ]
       }
     },
-    "/cursor/model/{modelId}/converse-stream": {
+    "/bifrost-llm-gateway/cursor/model/{modelId}/converse-stream": {
       "post": {
         "operationId": "cursorBedrockConverseStream",
         "summary": "Bedrock converse stream (Cursor mount)",
@@ -30313,7 +30313,7 @@
         ]
       }
     },
-    "/cursor/model/{modelId}/invoke": {
+    "/bifrost-llm-gateway/cursor/model/{modelId}/invoke": {
       "post": {
         "operationId": "cursorBedrockInvoke",
         "summary": "Bedrock invoke (Cursor mount)",
@@ -30367,7 +30367,7 @@
         ]
       }
     },
-    "/cursor/model/{modelId}/invoke-with-response-stream": {
+    "/bifrost-llm-gateway/cursor/model/{modelId}/invoke-with-response-stream": {
       "post": {
         "operationId": "cursorBedrockInvokeStream",
         "summary": "Bedrock invoke-with-response-stream (Cursor mount)",
@@ -30421,7 +30421,7 @@
         ]
       }
     },
-    "/cursor/rerank": {
+    "/bifrost-llm-gateway/cursor/rerank": {
       "post": {
         "operationId": "cursorBedrockRerank",
         "summary": "Bedrock rerank (Cursor mount)",
@@ -30465,7 +30465,7 @@
         ]
       }
     },
-    "/cursor/model/{modelId}/count-tokens": {
+    "/bifrost-llm-gateway/cursor/model/{modelId}/count-tokens": {
       "post": {
         "operationId": "cursorBedrockCountTokens",
         "summary": "Bedrock count tokens (Cursor mount)",
@@ -30533,7 +30533,7 @@
         ]
       }
     },
-    "/cursor/v2/chat": {
+    "/bifrost-llm-gateway/cursor/v2/chat": {
       "post": {
         "operationId": "cursorCohereChat",
         "summary": "Cohere chat (Cursor mount)",
@@ -30577,7 +30577,7 @@
         ]
       }
     },
-    "/cursor/v2/embed": {
+    "/bifrost-llm-gateway/cursor/v2/embed": {
       "post": {
         "operationId": "cursorCohereEmbed",
         "summary": "Cohere embed (Cursor mount)",
@@ -30621,7 +30621,7 @@
         ]
       }
     },
-    "/cursor/v2/rerank": {
+    "/bifrost-llm-gateway/cursor/v2/rerank": {
       "post": {
         "operationId": "cursorCohereRerank",
         "summary": "Cohere rerank (Cursor mount)",
@@ -30665,7 +30665,7 @@
         ]
       }
     },
-    "/cursor/v1/tokenize": {
+    "/bifrost-llm-gateway/cursor/v1/tokenize": {
       "post": {
         "operationId": "cursorCohereTokenize",
         "summary": "Cohere tokenize (Cursor mount)",
@@ -30709,7 +30709,7 @@
         ]
       }
     },
-    "/litellm/v1/completions": {
+    "/bifrost-llm-gateway/litellm/v1/completions": {
       "post": {
         "operationId": "litellmOpenAITextCompletions",
         "summary": "Text completions (LiteLLM - OpenAI format)",
@@ -31022,7 +31022,7 @@
         ]
       }
     },
-    "/litellm/v1/chat/completions": {
+    "/bifrost-llm-gateway/litellm/v1/chat/completions": {
       "post": {
         "operationId": "litellmOpenAIChatCompletions",
         "summary": "Chat completions (LiteLLM - OpenAI format)",
@@ -31338,7 +31338,7 @@
         ]
       }
     },
-    "/litellm/v1/embeddings": {
+    "/bifrost-llm-gateway/litellm/v1/embeddings": {
       "post": {
         "operationId": "litellmOpenAIEmbeddings",
         "summary": "Create embeddings (LiteLLM - OpenAI format)",
@@ -31401,7 +31401,7 @@
         ]
       }
     },
-    "/litellm/v1/models": {
+    "/bifrost-llm-gateway/litellm/v1/models": {
       "get": {
         "operationId": "litellmOpenAIListModels",
         "summary": "List models (LiteLLM - OpenAI format)",
@@ -31454,7 +31454,7 @@
         ]
       }
     },
-    "/litellm/v1/responses": {
+    "/bifrost-llm-gateway/litellm/v1/responses": {
       "post": {
         "operationId": "litellmOpenAIResponses",
         "summary": "Create response (LiteLLM - OpenAI Responses API)",
@@ -32338,7 +32338,7 @@
         ]
       }
     },
-    "/litellm/v1/responses/input_tokens": {
+    "/bifrost-llm-gateway/litellm/v1/responses/input_tokens": {
       "post": {
         "operationId": "litellmOpenAICountInputTokens",
         "summary": "Count input tokens (LiteLLM - OpenAI format)",
@@ -32401,7 +32401,7 @@
         ]
       }
     },
-    "/litellm/v1/audio/speech": {
+    "/bifrost-llm-gateway/litellm/v1/audio/speech": {
       "post": {
         "operationId": "litellmOpenAISpeech",
         "summary": "Create speech (LiteLLM - OpenAI TTS)",
@@ -32500,7 +32500,7 @@
         ]
       }
     },
-    "/litellm/v1/audio/transcriptions": {
+    "/bifrost-llm-gateway/litellm/v1/audio/transcriptions": {
       "post": {
         "operationId": "litellmOpenAITranscriptions",
         "summary": "Create transcription (LiteLLM - OpenAI Whisper)",
@@ -32641,7 +32641,7 @@
         ]
       }
     },
-    "/litellm/anthropic/v1/messages": {
+    "/bifrost-llm-gateway/litellm/anthropic/v1/messages": {
       "post": {
         "operationId": "litellmAnthropicMessages",
         "summary": "Create message (LiteLLM - Anthropic format)",
@@ -32845,7 +32845,7 @@
         ]
       }
     },
-    "/litellm/genai/v1beta/models": {
+    "/bifrost-llm-gateway/litellm/genai/v1beta/models": {
       "get": {
         "operationId": "litellmGeminiListModels",
         "summary": "List models (LiteLLM - Gemini format)",
@@ -32916,7 +32916,7 @@
         ]
       }
     },
-    "/litellm/genai/v1beta/models/{model}:generateContent": {
+    "/bifrost-llm-gateway/litellm/genai/v1beta/models/{model}:generateContent": {
       "post": {
         "operationId": "litellmGeminiGenerateContent",
         "summary": "Generate content (LiteLLM - Gemini format)",
@@ -32990,7 +32990,7 @@
         ]
       }
     },
-    "/litellm/genai/v1beta/models/{model}:streamGenerateContent": {
+    "/bifrost-llm-gateway/litellm/genai/v1beta/models/{model}:streamGenerateContent": {
       "post": {
         "operationId": "litellmGeminiStreamGenerateContent",
         "summary": "Stream generate content (LiteLLM - Gemini format)",
@@ -33064,7 +33064,7 @@
         ]
       }
     },
-    "/litellm/bedrock/model/{modelId}/converse": {
+    "/bifrost-llm-gateway/litellm/bedrock/model/{modelId}/converse": {
       "post": {
         "operationId": "litellmBedrockConverse",
         "summary": "Converse with model (LiteLLM - Bedrock format)",
@@ -33138,7 +33138,7 @@
         ]
       }
     },
-    "/litellm/bedrock/model/{modelId}/converse-stream": {
+    "/bifrost-llm-gateway/litellm/bedrock/model/{modelId}/converse-stream": {
       "post": {
         "operationId": "litellmBedrockConverseStream",
         "summary": "Stream converse with model (LiteLLM - Bedrock format)",
@@ -33309,7 +33309,7 @@
         ]
       }
     },
-    "/litellm/cohere/v2/chat": {
+    "/bifrost-llm-gateway/litellm/cohere/v2/chat": {
       "post": {
         "operationId": "litellmCohereChat",
         "summary": "Chat with model (LiteLLM - Cohere format)",
@@ -33707,7 +33707,7 @@
         ]
       }
     },
-    "/litellm/cohere/v2/embed": {
+    "/bifrost-llm-gateway/litellm/cohere/v2/embed": {
       "post": {
         "operationId": "litellmCohereEmbed",
         "summary": "Create embeddings (LiteLLM - Cohere format)",
@@ -33770,7 +33770,7 @@
         ]
       }
     },
-    "/litellm/cohere/v1/tokenize": {
+    "/bifrost-llm-gateway/litellm/cohere/v1/tokenize": {
       "post": {
         "operationId": "litellmCohereTokenize",
         "summary": "Tokenize text (LiteLLM - Cohere format)",
@@ -33833,7 +33833,7 @@
         ]
       }
     },
-    "/langchain/v1/completions": {
+    "/bifrost-llm-gateway/langchain/v1/completions": {
       "post": {
         "operationId": "langchainOpenAITextCompletions",
         "summary": "Text completions (LangChain - OpenAI format)",
@@ -34146,7 +34146,7 @@
         ]
       }
     },
-    "/langchain/v1/chat/completions": {
+    "/bifrost-llm-gateway/langchain/v1/chat/completions": {
       "post": {
         "operationId": "langchainOpenAIChatCompletions",
         "summary": "Chat completions (LangChain - OpenAI format)",
@@ -34462,7 +34462,7 @@
         ]
       }
     },
-    "/langchain/v1/embeddings": {
+    "/bifrost-llm-gateway/langchain/v1/embeddings": {
       "post": {
         "operationId": "langchainOpenAIEmbeddings",
         "summary": "Create embeddings (LangChain - OpenAI format)",
@@ -34525,7 +34525,7 @@
         ]
       }
     },
-    "/langchain/v1/models": {
+    "/bifrost-llm-gateway/langchain/v1/models": {
       "get": {
         "operationId": "langchainOpenAIListModels",
         "summary": "List models (LangChain - OpenAI format)",
@@ -34578,7 +34578,7 @@
         ]
       }
     },
-    "/langchain/v1/responses": {
+    "/bifrost-llm-gateway/langchain/v1/responses": {
       "post": {
         "operationId": "langchainOpenAIResponses",
         "summary": "Create response (LangChain - OpenAI Responses API)",
@@ -35462,7 +35462,7 @@
         ]
       }
     },
-    "/langchain/v1/responses/input_tokens": {
+    "/bifrost-llm-gateway/langchain/v1/responses/input_tokens": {
       "post": {
         "operationId": "langchainOpenAICountInputTokens",
         "summary": "Count input tokens (LangChain - OpenAI format)",
@@ -35525,7 +35525,7 @@
         ]
       }
     },
-    "/langchain/v1/audio/speech": {
+    "/bifrost-llm-gateway/langchain/v1/audio/speech": {
       "post": {
         "operationId": "langchainOpenAISpeech",
         "summary": "Create speech (LangChain - OpenAI TTS)",
@@ -35624,7 +35624,7 @@
         ]
       }
     },
-    "/langchain/v1/audio/transcriptions": {
+    "/bifrost-llm-gateway/langchain/v1/audio/transcriptions": {
       "post": {
         "operationId": "langchainOpenAITranscriptions",
         "summary": "Create transcription (LangChain - OpenAI Whisper)",
@@ -35765,7 +35765,7 @@
         ]
       }
     },
-    "/langchain/anthropic/v1/messages": {
+    "/bifrost-llm-gateway/langchain/anthropic/v1/messages": {
       "post": {
         "operationId": "langchainAnthropicMessages",
         "summary": "Create message (LangChain - Anthropic format)",
@@ -35969,7 +35969,7 @@
         ]
       }
     },
-    "/langchain/anthropic/v1/messages/count_tokens": {
+    "/bifrost-llm-gateway/langchain/anthropic/v1/messages/count_tokens": {
       "post": {
         "operationId": "langchainAnthropicCountTokens",
         "summary": "Count tokens (LangChain - Anthropic format)",
@@ -36080,7 +36080,7 @@
         ]
       }
     },
-    "/langchain/genai/v1beta/models": {
+    "/bifrost-llm-gateway/langchain/genai/v1beta/models": {
       "get": {
         "operationId": "langchainGeminiListModels",
         "summary": "List models (LangChain - Gemini format)",
@@ -36151,7 +36151,7 @@
         ]
       }
     },
-    "/langchain/genai/v1beta/models/{model}:generateContent": {
+    "/bifrost-llm-gateway/langchain/genai/v1beta/models/{model}:generateContent": {
       "post": {
         "operationId": "langchainGeminiGenerateContent",
         "summary": "Generate content (LangChain - Gemini format)",
@@ -36225,7 +36225,7 @@
         ]
       }
     },
-    "/langchain/genai/v1beta/models/{model}:streamGenerateContent": {
+    "/bifrost-llm-gateway/langchain/genai/v1beta/models/{model}:streamGenerateContent": {
       "post": {
         "operationId": "langchainGeminiStreamGenerateContent",
         "summary": "Stream generate content (LangChain - Gemini format)",
@@ -36299,7 +36299,7 @@
         ]
       }
     },
-    "/langchain/bedrock/model/{modelId}/converse": {
+    "/bifrost-llm-gateway/langchain/bedrock/model/{modelId}/converse": {
       "post": {
         "operationId": "langchainBedrockConverse",
         "summary": "Converse with model (LangChain - Bedrock format)",
@@ -36373,7 +36373,7 @@
         ]
       }
     },
-    "/langchain/bedrock/model/{modelId}/converse-stream": {
+    "/bifrost-llm-gateway/langchain/bedrock/model/{modelId}/converse-stream": {
       "post": {
         "operationId": "langchainBedrockConverseStream",
         "summary": "Stream converse with model (LangChain - Bedrock format)",
@@ -36544,7 +36544,7 @@
         ]
       }
     },
-    "/langchain/cohere/v2/chat": {
+    "/bifrost-llm-gateway/langchain/cohere/v2/chat": {
       "post": {
         "operationId": "langchainCohereChat",
         "summary": "Chat with model (LangChain - Cohere format)",
@@ -36942,7 +36942,7 @@
         ]
       }
     },
-    "/langchain/cohere/v2/embed": {
+    "/bifrost-llm-gateway/langchain/cohere/v2/embed": {
       "post": {
         "operationId": "langchainCohereEmbed",
         "summary": "Create embeddings (LangChain - Cohere format)",
@@ -37005,7 +37005,7 @@
         ]
       }
     },
-    "/langchain/cohere/v1/tokenize": {
+    "/bifrost-llm-gateway/langchain/cohere/v1/tokenize": {
       "post": {
         "operationId": "langchainCohereTokenize",
         "summary": "Tokenize text (LangChain - Cohere format)",
@@ -37068,7 +37068,7 @@
         ]
       }
     },
-    "/pydanticai/v1/completions": {
+    "/bifrost-llm-gateway/pydanticai/v1/completions": {
       "post": {
         "operationId": "pydanticaiOpenAITextCompletions",
         "summary": "Text completions (PydanticAI - OpenAI format)",
@@ -37381,7 +37381,7 @@
         ]
       }
     },
-    "/pydanticai/v1/chat/completions": {
+    "/bifrost-llm-gateway/pydanticai/v1/chat/completions": {
       "post": {
         "operationId": "pydanticaiOpenAIChatCompletions",
         "summary": "Chat completions (PydanticAI - OpenAI format)",
@@ -37697,7 +37697,7 @@
         ]
       }
     },
-    "/pydanticai/v1/embeddings": {
+    "/bifrost-llm-gateway/pydanticai/v1/embeddings": {
       "post": {
         "operationId": "pydanticaiOpenAIEmbeddings",
         "summary": "Create embeddings (PydanticAI - OpenAI format)",
@@ -37760,7 +37760,7 @@
         ]
       }
     },
-    "/pydanticai/v1/models": {
+    "/bifrost-llm-gateway/pydanticai/v1/models": {
       "get": {
         "operationId": "pydanticaiOpenAIListModels",
         "summary": "List models (PydanticAI - OpenAI format)",
@@ -37813,7 +37813,7 @@
         ]
       }
     },
-    "/pydanticai/v1/responses": {
+    "/bifrost-llm-gateway/pydanticai/v1/responses": {
       "post": {
         "operationId": "pydanticaiOpenAIResponses",
         "summary": "Create response (PydanticAI - OpenAI Responses API)",
@@ -38697,7 +38697,7 @@
         ]
       }
     },
-    "/pydanticai/v1/responses/input_tokens": {
+    "/bifrost-llm-gateway/pydanticai/v1/responses/input_tokens": {
       "post": {
         "operationId": "pydanticaiOpenAICountInputTokens",
         "summary": "Count input tokens (PydanticAI - OpenAI format)",
@@ -38760,7 +38760,7 @@
         ]
       }
     },
-    "/pydanticai/v1/audio/speech": {
+    "/bifrost-llm-gateway/pydanticai/v1/audio/speech": {
       "post": {
         "operationId": "pydanticaiOpenAISpeech",
         "summary": "Create speech (PydanticAI - OpenAI TTS)",
@@ -38859,7 +38859,7 @@
         ]
       }
     },
-    "/pydanticai/v1/audio/transcriptions": {
+    "/bifrost-llm-gateway/pydanticai/v1/audio/transcriptions": {
       "post": {
         "operationId": "pydanticaiOpenAITranscriptions",
         "summary": "Create transcription (PydanticAI - OpenAI Whisper)",
@@ -39000,7 +39000,7 @@
         ]
       }
     },
-    "/pydanticai/anthropic/v1/messages": {
+    "/bifrost-llm-gateway/pydanticai/anthropic/v1/messages": {
       "post": {
         "operationId": "pydanticaiAnthropicMessages",
         "summary": "Create message (PydanticAI - Anthropic format)",
@@ -39204,7 +39204,7 @@
         ]
       }
     },
-    "/pydanticai/genai/v1beta/models": {
+    "/bifrost-llm-gateway/pydanticai/genai/v1beta/models": {
       "get": {
         "operationId": "pydanticaiGeminiListModels",
         "summary": "List models (PydanticAI - Gemini format)",
@@ -39275,7 +39275,7 @@
         ]
       }
     },
-    "/pydanticai/genai/v1beta/models/{model}:generateContent": {
+    "/bifrost-llm-gateway/pydanticai/genai/v1beta/models/{model}:generateContent": {
       "post": {
         "operationId": "pydanticaiGeminiGenerateContent",
         "summary": "Generate content (PydanticAI - Gemini format)",
@@ -39349,7 +39349,7 @@
         ]
       }
     },
-    "/pydanticai/genai/v1beta/models/{model}:streamGenerateContent": {
+    "/bifrost-llm-gateway/pydanticai/genai/v1beta/models/{model}:streamGenerateContent": {
       "post": {
         "operationId": "pydanticaiGeminiStreamGenerateContent",
         "summary": "Stream generate content (PydanticAI - Gemini format)",
@@ -39423,7 +39423,7 @@
         ]
       }
     },
-    "/pydanticai/bedrock/model/{modelId}/converse": {
+    "/bifrost-llm-gateway/pydanticai/bedrock/model/{modelId}/converse": {
       "post": {
         "operationId": "pydanticaiBedrockConverse",
         "summary": "Converse with model (PydanticAI - Bedrock format)",
@@ -39497,7 +39497,7 @@
         ]
       }
     },
-    "/pydanticai/bedrock/model/{modelId}/converse-stream": {
+    "/bifrost-llm-gateway/pydanticai/bedrock/model/{modelId}/converse-stream": {
       "post": {
         "operationId": "pydanticaiBedrockConverseStream",
         "summary": "Stream converse with model (PydanticAI - Bedrock format)",
@@ -39668,7 +39668,7 @@
         ]
       }
     },
-    "/pydanticai/cohere/v2/chat": {
+    "/bifrost-llm-gateway/pydanticai/cohere/v2/chat": {
       "post": {
         "operationId": "pydanticaiCohereChat",
         "summary": "Chat with model (PydanticAI - Cohere format)",
@@ -40066,7 +40066,7 @@
         ]
       }
     },
-    "/pydanticai/cohere/v2/embed": {
+    "/bifrost-llm-gateway/pydanticai/cohere/v2/embed": {
       "post": {
         "operationId": "pydanticaiCohereEmbed",
         "summary": "Create embeddings (PydanticAI - Cohere format)",
@@ -40129,7 +40129,7 @@
         ]
       }
     },
-    "/pydanticai/cohere/v1/tokenize": {
+    "/bifrost-llm-gateway/pydanticai/cohere/v1/tokenize": {
       "post": {
         "operationId": "pydanticaiCohereTokenize",
         "summary": "Tokenize text (PydanticAI - Cohere format)",
@@ -40192,7 +40192,7 @@
         ]
       }
     },
-    "/health": {
+    "/bifrost-llm-gateway/health": {
       "get": {
         "operationId": "getHealth",
         "x-mint": {
@@ -40228,7 +40228,7 @@
         }
       }
     },
-    "/api/config": {
+    "/bifrost-llm-gateway/api/config": {
       "get": {
         "operationId": "getConfig",
         "x-mint": {
@@ -40359,7 +40359,7 @@
         }
       }
     },
-    "/api/config/metadata": {
+    "/bifrost-llm-gateway/api/config/metadata": {
       "post": {
         "operationId": "updateConfigMetadata",
         "x-mint": {
@@ -40451,7 +40451,7 @@
         }
       }
     },
-    "/api/version": {
+    "/bifrost-llm-gateway/api/version": {
       "get": {
         "operationId": "getVersion",
         "x-mint": {
@@ -40477,7 +40477,7 @@
         }
       }
     },
-    "/api/proxy-config": {
+    "/bifrost-llm-gateway/api/proxy-config": {
       "get": {
         "operationId": "getProxyConfig",
         "x-mint": {
@@ -40690,7 +40690,7 @@
         }
       }
     },
-    "/api/feature-flags": {
+    "/bifrost-llm-gateway/api/feature-flags": {
       "get": {
         "operationId": "listFeatureFlags",
         "x-mint": {
@@ -40787,7 +40787,7 @@
         }
       }
     },
-    "/api/feature-flags/{id}": {
+    "/bifrost-llm-gateway/api/feature-flags/{id}": {
       "put": {
         "operationId": "updateFeatureFlag",
         "x-mint": {
@@ -40945,7 +40945,7 @@
         }
       }
     },
-    "/api/pricing/force-sync": {
+    "/bifrost-llm-gateway/api/pricing/force-sync": {
       "post": {
         "operationId": "forceSyncPricing",
         "x-mint": {
@@ -40998,7 +40998,7 @@
         }
       }
     },
-    "/api/session/login": {
+    "/bifrost-llm-gateway/api/session/login": {
       "post": {
         "operationId": "login",
         "x-mint": {
@@ -41074,7 +41074,7 @@
         }
       }
     },
-    "/api/session/logout": {
+    "/bifrost-llm-gateway/api/session/logout": {
       "post": {
         "operationId": "logout",
         "x-mint": {
@@ -41127,7 +41127,7 @@
         }
       }
     },
-    "/api/session/me": {
+    "/bifrost-llm-gateway/api/session/me": {
       "get": {
         "operationId": "getCaller",
         "x-mint": {
@@ -41214,7 +41214,7 @@
         }
       }
     },
-    "/api/session/is-auth-enabled": {
+    "/bifrost-llm-gateway/api/session/is-auth-enabled": {
       "get": {
         "operationId": "isAuthEnabled",
         "x-mint": {
@@ -41250,7 +41250,7 @@
         }
       }
     },
-    "/api/session/ws-ticket": {
+    "/bifrost-llm-gateway/api/session/ws-ticket": {
       "post": {
         "operationId": "issueWSTicket",
         "x-mint": {
@@ -41312,7 +41312,7 @@
         }
       }
     },
-    "/api/session/setup": {
+    "/bifrost-llm-gateway/api/session/setup": {
       "post": {
         "operationId": "startSetupSession",
         "x-mint": {
@@ -41394,7 +41394,7 @@
         }
       }
     },
-    "/api/providers": {
+    "/bifrost-llm-gateway/api/providers": {
       "get": {
         "operationId": "listProviders",
         "x-mint": {
@@ -41531,7 +41531,7 @@
         }
       }
     },
-    "/api/providers/{provider}": {
+    "/bifrost-llm-gateway/api/providers/{provider}": {
       "get": {
         "operationId": "getProvider",
         "x-mint": {
@@ -41782,7 +41782,7 @@
         }
       }
     },
-    "/api/providers/{provider}/refresh-models": {
+    "/bifrost-llm-gateway/api/providers/{provider}/refresh-models": {
       "post": {
         "operationId": "refreshProviderModels",
         "x-mint": {
@@ -41866,7 +41866,7 @@
         }
       }
     },
-    "/api/providers/{provider}/keys": {
+    "/bifrost-llm-gateway/api/providers/{provider}/keys": {
       "get": {
         "operationId": "listProviderKeys",
         "x-mint": {
@@ -42055,7 +42055,7 @@
         }
       }
     },
-    "/api/providers/{provider}/keys/{key_id}": {
+    "/bifrost-llm-gateway/api/providers/{provider}/keys/{key_id}": {
       "get": {
         "operationId": "getProviderKey",
         "x-mint": {
@@ -42343,7 +42343,7 @@
         }
       }
     },
-    "/api/providers/{provider}/keys/{key_id}/refresh-models": {
+    "/bifrost-llm-gateway/api/providers/{provider}/keys/{key_id}/refresh-models": {
       "post": {
         "operationId": "refreshProviderKeyModels",
         "x-mint": {
@@ -42436,7 +42436,7 @@
         }
       }
     },
-    "/api/keys": {
+    "/bifrost-llm-gateway/api/keys": {
       "get": {
         "operationId": "listKeys",
         "x-mint": {
@@ -42578,7 +42578,7 @@
         }
       }
     },
-    "/api/models": {
+    "/bifrost-llm-gateway/api/models": {
       "get": {
         "operationId": "listModelsManagement",
         "x-mint": {
@@ -42744,7 +42744,7 @@
         }
       }
     },
-    "/api/models/details": {
+    "/bifrost-llm-gateway/api/models/details": {
       "get": {
         "operationId": "listModelDetailsManagement",
         "x-mint": {
@@ -42958,7 +42958,7 @@
         }
       }
     },
-    "/api/models/parameters": {
+    "/bifrost-llm-gateway/api/models/parameters": {
       "get": {
         "operationId": "getModelParameters",
         "x-mint": {
@@ -43033,7 +43033,7 @@
         }
       }
     },
-    "/api/models/datasheet": {
+    "/bifrost-llm-gateway/api/models/datasheet": {
       "get": {
         "operationId": "listDatasheetEntries",
         "x-mint": {
@@ -43317,7 +43317,7 @@
         }
       }
     },
-    "/api/models/datasheet/entry": {
+    "/bifrost-llm-gateway/api/models/datasheet/entry": {
       "get": {
         "operationId": "getDatasheetEntry",
         "x-mint": {
@@ -43600,7 +43600,7 @@
         }
       }
     },
-    "/api/models/datasheet/overrides": {
+    "/bifrost-llm-gateway/api/models/datasheet/overrides": {
       "put": {
         "operationId": "saveDatasheetOverride",
         "x-mint": {
@@ -43775,7 +43775,7 @@
         }
       }
     },
-    "/api/models/datasheet/overrides/{id}": {
+    "/bifrost-llm-gateway/api/models/datasheet/overrides/{id}": {
       "delete": {
         "operationId": "deleteDatasheetOverride",
         "x-mint": {
@@ -43853,7 +43853,7 @@
         }
       }
     },
-    "/api/models/base": {
+    "/bifrost-llm-gateway/api/models/base": {
       "get": {
         "operationId": "listBaseModels",
         "x-mint": {
@@ -43925,7 +43925,7 @@
         }
       }
     },
-    "/api/models/newest": {
+    "/bifrost-llm-gateway/api/models/newest": {
       "get": {
         "operationId": "listNewestModels",
         "x-mint": {
@@ -44047,7 +44047,7 @@
         }
       }
     },
-    "/api/models/catalog": {
+    "/bifrost-llm-gateway/api/models/catalog": {
       "put": {
         "operationId": "upsertModelCatalogEntries",
         "x-mint": {
@@ -44138,7 +44138,7 @@
         }
       }
     },
-    "/api/plugins": {
+    "/bifrost-llm-gateway/api/plugins": {
       "get": {
         "operationId": "listPlugins",
         "x-mint": {
@@ -44284,7 +44284,7 @@
         }
       }
     },
-    "/api/plugins/builtins": {
+    "/bifrost-llm-gateway/api/plugins/builtins": {
       "get": {
         "operationId": "listBuiltinPlugins",
         "x-mint": {
@@ -44346,7 +44346,7 @@
         }
       }
     },
-    "/api/plugins/loaded": {
+    "/bifrost-llm-gateway/api/plugins/loaded": {
       "get": {
         "operationId": "listLoadedPlugins",
         "x-mint": {
@@ -44398,7 +44398,7 @@
         }
       }
     },
-    "/api/plugins/{name}": {
+    "/bifrost-llm-gateway/api/plugins/{name}": {
       "get": {
         "operationId": "getPlugin",
         "x-mint": {
@@ -44668,7 +44668,7 @@
         }
       }
     },
-    "/v1/mcp/tool/execute": {
+    "/bifrost-llm-gateway/v1/mcp/tool/execute": {
       "post": {
         "operationId": "executeMCPTool",
         "x-mint": {
@@ -45269,7 +45269,7 @@
         ]
       }
     },
-    "/api/mcp/clients": {
+    "/bifrost-llm-gateway/api/mcp/clients": {
       "get": {
         "operationId": "getMCPClients",
         "x-mint": {
@@ -45471,7 +45471,7 @@
         }
       }
     },
-    "/api/mcp/client": {
+    "/bifrost-llm-gateway/api/mcp/client": {
       "post": {
         "operationId": "addMCPClient",
         "x-mint": {
@@ -51677,7 +51677,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}": {
       "put": {
         "operationId": "editMCPClient",
         "x-mint": {
@@ -53138,7 +53138,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/reconnect": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/reconnect": {
       "post": {
         "operationId": "reconnectMCPClient",
         "x-mint": {
@@ -53222,7 +53222,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/refresh-tools": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/refresh-tools": {
       "post": {
         "operationId": "refreshMCPClientTools",
         "summary": "Refresh MCP client tools",
@@ -53315,7 +53315,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/complete-oauth": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/complete-oauth": {
       "post": {
         "operationId": "completeMCPClientOAuth",
         "x-mint": {
@@ -53420,7 +53420,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/initiate-verification": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/initiate-verification": {
       "post": {
         "operationId": "initiateMCPClientVerification",
         "x-mint": {
@@ -53523,7 +53523,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/reauthorize": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/reauthorize": {
       "post": {
         "operationId": "reauthorizeMCPClient",
         "x-bifrost-destructive": true,
@@ -53617,7 +53617,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/reregister": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/reregister": {
       "post": {
         "operationId": "reregisterMCPClient",
         "x-bifrost-destructive": true,
@@ -53708,7 +53708,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/verify-headers": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/verify-headers": {
       "post": {
         "operationId": "verifyMCPClientHeaders",
         "x-mint": {
@@ -53839,7 +53839,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/verify-exchange": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/verify-exchange": {
       "post": {
         "operationId": "verifyMCPClientExchange",
         "x-mint": {
@@ -53948,7 +53948,7 @@
         }
       }
     },
-    "/api/mcp/openapi/preview": {
+    "/bifrost-llm-gateway/api/mcp/openapi/preview": {
       "post": {
         "operationId": "previewOpenAPISpec",
         "x-mint": {
@@ -54020,7 +54020,7 @@
         }
       }
     },
-    "/api/mcp/client/{id}/openapi-spec": {
+    "/bifrost-llm-gateway/api/mcp/client/{id}/openapi-spec": {
       "get": {
         "operationId": "getMCPClientOpenAPISpec",
         "x-mint": {
@@ -54094,7 +54094,7 @@
         }
       }
     },
-    "/api/mcp/sessions": {
+    "/bifrost-llm-gateway/api/mcp/sessions": {
       "get": {
         "summary": "List MCP sessions",
         "description": "Returns every per-user MCP authentication artifact visible to the caller:\nOAuth tokens, header credentials, and pending submission / consent flows.\n\nRow visibility is scoped to the caller's identity (Virtual Key, signed-in\nuser, or asserted session ID). Server-level `headers` / `oauth` clients\nare not surfaced here; their credentials live on the MCP client config.\nAdmin discovery credentials (the retained bootstrap credential Bifrost\nuses for periodic tool-list refresh on per-user clients) never appear\nhere either; only user-, vk-, and session-keyed rows are listed.\n\nWhen both a credential and a pending flow exist for the same\n`(identity, mcp_client)` binding, the credential is returned and the\nflow is suppressed to avoid duplicate entries.\n",
@@ -54256,7 +54256,7 @@
         }
       }
     },
-    "/api/mcp/sessions/connect": {
+    "/bifrost-llm-gateway/api/mcp/sessions/connect": {
       "post": {
         "summary": "Connect your own credential to an MCP server",
         "description": "Starts the signed-in user's own sign-in to an MCP server they can reach:\nthe first one, or a fresh one in place of a pending, expired or rejected\ncredential. The credential is keyed to the user, so it serves their calls\nthrough their own keys and sign-in.\n\n- **`per_user_oauth`**: starts the user's OAuth flow for the server, or\n  reuses their pending one, and returns the provider's authorize URL for\n  the browser to open directly. With `return_url`, the OAuth callback\n  returns the browser to that page, adding `status=success|failed` and,\n  on failure, `error`. `origin` is the deprecated way to name the Home\n  page.\n- **`per_user_headers`**: starts a submission flow and returns its ID with\n  the header names to send to\n  PUT /api/mcp/per-user-headers/flows/{id}.\n\nNeeds a signed-in user (403 otherwise). A server the user cannot reach\nanswers 404, as if it did not exist. Only an enabled server that is not\nawaiting admin verification and takes a caller's own credential\n(`per_user_oauth` or `per_user_headers`) can be connected (409 otherwise).\n",
@@ -54429,7 +54429,7 @@
         }
       }
     },
-    "/api/mcp/sessions/{id}": {
+    "/bifrost-llm-gateway/api/mcp/sessions/{id}": {
       "delete": {
         "summary": "Revoke an MCP session",
         "description": "Revokes a session by primary key. Accepts these row kinds:\n- OAuth token rows → hard-deletes the token plus any pending OAuth flow\n  for the same binding, so a callback that has not yet claimed that flow\n  cannot undo the revoke\n- Header credential rows → hard-deletes the credential plus any pending\n  header submission flow for the same binding\n- Pending per-user-headers flow rows → hard-deletes just the flow\n- Pending per-user OAuth flow rows → hard-deletes just the flow, so a\n  callback that has not yet claimed it can no longer mint a token. A\n  callback already completing at that moment can still save its token,\n  which then appears as a session that can be revoked\n\nRevoking a user or virtual-key credential on an MCP client with\n`per_user_discovery` on also deletes the caller's discovery made with\nit, so their next request offers the client's `<name>-connect` tool.\n\nBifrost does **not** call the upstream provider's revoke endpoint —\nrevocation is local. Per-user-headers credentials never call upstream.\n",
@@ -54509,7 +54509,7 @@
         }
       }
     },
-    "/api/mcp/sessions/{id}/reauth": {
+    "/bifrost-llm-gateway/api/mcp/sessions/{id}/reauth": {
       "post": {
         "summary": "Re-authenticate or edit an MCP session",
         "description": "Mints a fresh authentication flow against the same MCP client and identity\nas the existing row. Two branches based on row type:\n\n- **OAuth token** (any non-`orphaned` row, typically `needs_reauth` —\n  but `active` is also accepted) — opens a fresh upstream OAuth consent\n  flow. Caller is expected to follow `authorize_url` to the provider;\n  on callback the credential is replaced in place.\n- **Header credential** (`active` or `needs_update`) — opens a fresh\n  per-user-headers submission flow. Caller follows the same URL field\n  to the Bifrost submission form; on submit the credential is replaced\n  in place. `kind: \"headers\"` is set on the response.\n\nRefused with 403 if the row is `orphaned` — a fresh credential wouldn't\nhelp; the issue is the identity has lost access to the MCP, which the\nadmin must fix.\n",
@@ -54617,7 +54617,7 @@
         }
       }
     },
-    "/api/mcp/sessions/{id}/refresh": {
+    "/bifrost-llm-gateway/api/mcp/sessions/{id}/refresh": {
       "post": {
         "summary": "Refresh the tools of an MCP session's caller",
         "description": "Discovers the tools, prompts and resources of the caller a session row\nbelongs to again, with the credential the row stores, and keeps what it\nfinds as that caller's discovery of the row's MCP client. Use it after the\nupstream server adds or removes tools, so the caller is served them\nwithout signing in again.\n\nOnly an `active` OAuth token or header credential of a `user` or `vk`\ncaller can be refreshed, on an MCP client with `per_user_discovery` on\nthat is not awaiting admin verification. A `user` row can be refreshed\nonly by that user, and a `vk` row only by a caller who may act on others'\ncredentials; the row's `can_refresh` says whether the caller may.\n\nA refresh that cannot discover answers 502 and keeps the caller's\nexisting discovery. If the row is revoked or replaced while discovery\nruns, nothing is stored and the refresh answers 409.\n",
@@ -54738,7 +54738,7 @@
         }
       }
     },
-    "/api/mcp/library": {
+    "/bifrost-llm-gateway/api/mcp/library": {
       "get": {
         "operationId": "listMCPLibrary",
         "x-mint": {
@@ -55340,7 +55340,7 @@
         }
       }
     },
-    "/api/mcp/library/filterdata": {
+    "/bifrost-llm-gateway/api/mcp/library/filterdata": {
       "get": {
         "operationId": "getMCPLibraryFilterData",
         "x-mint": {
@@ -55420,7 +55420,7 @@
         }
       }
     },
-    "/api/mcp/library/force-sync": {
+    "/bifrost-llm-gateway/api/mcp/library/force-sync": {
       "post": {
         "operationId": "forceSyncMCPLibrary",
         "x-mint": {
@@ -55473,7 +55473,7 @@
         }
       }
     },
-    "/api/mcp/library/{id}": {
+    "/bifrost-llm-gateway/api/mcp/library/{id}": {
       "delete": {
         "operationId": "deleteMCPLibraryEntry",
         "x-mint": {
@@ -55558,7 +55558,7 @@
         }
       }
     },
-    "/api/mcp/per-user-headers/flows/{id}": {
+    "/bifrost-llm-gateway/api/mcp/per-user-headers/flows/{id}": {
       "get": {
         "summary": "Get per-user-headers submission flow",
         "description": "Returns the pending submission flow row plus the live MCP client's schema\n(required header names + optional admin header names). Used by the\n`/workspace/mcp-sessions/auth?flow=<id>&kind=headers` landing page to\nrender the values form.\n\nRequires management API authentication via `Authorization: Bearer <API key>`.\n",
@@ -55750,7 +55750,7 @@
         }
       }
     },
-    "/api/mcp/per-user-headers/credential/{id}": {
+    "/bifrost-llm-gateway/api/mcp/per-user-headers/credential/{id}": {
       "delete": {
         "summary": "Revoke a per-user-headers credential (deprecated path)",
         "description": "Hard-deletes a per-user-headers credential row by primary key, plus any\npending header submission flow for the same binding. Callers may delete\ntheir own credentials; deleting another identity's also needs\n`MCPGateway:Delete`. A credential outside the caller's visibility is not\nfound.\n\n**Deprecated.** Use DELETE /api/mcp/sessions/{id}, which revokes a header\ncredential the same way, along with every other row kind the sessions\nlist shows.\n",
@@ -55836,7 +55836,7 @@
         }
       }
     },
-    "/api/oauth/per-user/flows/{id}": {
+    "/bifrost-llm-gateway/api/oauth/per-user/flows/{id}": {
       "get": {
         "operationId": "getPerUserOauthFlow",
         "x-mint": {
@@ -55920,7 +55920,7 @@
         }
       }
     },
-    "/api/oauth/per-user/flows/{id}/start": {
+    "/bifrost-llm-gateway/api/oauth/per-user/flows/{id}/start": {
       "get": {
         "operationId": "startPerUserOauthFlow",
         "x-mint": {
@@ -56013,7 +56013,7 @@
         }
       }
     },
-    "/api/oauth/callback": {
+    "/bifrost-llm-gateway/api/oauth/callback": {
       "get": {
         "operationId": "handleOAuthCallback",
         "x-mint": {
@@ -56097,7 +56097,7 @@
         }
       }
     },
-    "/api/oauth/config/{id}/status": {
+    "/bifrost-llm-gateway/api/oauth/config/{id}/status": {
       "get": {
         "operationId": "getOAuthConfigStatus",
         "x-mint": {
@@ -56180,7 +56180,7 @@
         }
       }
     },
-    "/api/oauth/config/{id}": {
+    "/bifrost-llm-gateway/api/oauth/config/{id}": {
       "delete": {
         "operationId": "revokeOAuthConfig",
         "x-mint": {
@@ -56264,7 +56264,7 @@
         }
       }
     },
-    "/api/oauth2/sessions": {
+    "/bifrost-llm-gateway/api/oauth2/sessions": {
       "get": {
         "operationId": "listOAuth2Sessions",
         "x-mint": {
@@ -56446,7 +56446,7 @@
         }
       }
     },
-    "/api/oauth2/sessions/{id}": {
+    "/bifrost-llm-gateway/api/oauth2/sessions/{id}": {
       "delete": {
         "operationId": "revokeOAuth2Session",
         "x-mint": {
@@ -56523,7 +56523,7 @@
         }
       }
     },
-    "/api/oauth2/consent/flows/{id}": {
+    "/bifrost-llm-gateway/api/oauth2/consent/flows/{id}": {
       "get": {
         "operationId": "getOAuth2ConsentFlow",
         "x-mint": {
@@ -56798,7 +56798,7 @@
         }
       }
     },
-    "/api/governance/virtual-keys": {
+    "/bifrost-llm-gateway/api/governance/virtual-keys": {
       "get": {
         "operationId": "listVirtualKeys",
         "x-mint": {
@@ -57082,7 +57082,7 @@
         }
       }
     },
-    "/api/governance/virtual-keys/quota": {
+    "/bifrost-llm-gateway/api/governance/virtual-keys/quota": {
       "get": {
         "operationId": "getVirtualKeyQuota",
         "x-mint": {
@@ -57174,7 +57174,7 @@
         }
       }
     },
-    "/api/governance/virtual-keys/{vk_id}": {
+    "/bifrost-llm-gateway/api/governance/virtual-keys/{vk_id}": {
       "get": {
         "operationId": "getVirtualKey",
         "x-mint": {
@@ -57438,7 +57438,7 @@
         }
       }
     },
-    "/api/governance/virtual-keys/{vk_id}/rotate": {
+    "/bifrost-llm-gateway/api/governance/virtual-keys/{vk_id}/rotate": {
       "post": {
         "operationId": "rotateVirtualKey",
         "x-bifrost-destructive": true,
@@ -57526,7 +57526,7 @@
         }
       }
     },
-    "/api/governance/virtual-keys/{vk_id}/budgets/{budget_id}/override": {
+    "/bifrost-llm-gateway/api/governance/virtual-keys/{vk_id}/budgets/{budget_id}/override": {
       "put": {
         "operationId": "updateVirtualKeyBudgetOverride",
         "x-mint": {
@@ -57710,7 +57710,7 @@
         }
       }
     },
-    "/api/governance/virtual-keys/rotate": {
+    "/bifrost-llm-gateway/api/governance/virtual-keys/rotate": {
       "post": {
         "operationId": "bulkRotateVirtualKeys",
         "x-bifrost-destructive": true,
@@ -57847,7 +57847,7 @@
         }
       }
     },
-    "/api/governance/teams": {
+    "/bifrost-llm-gateway/api/governance/teams": {
       "get": {
         "operationId": "listTeams",
         "x-mint": {
@@ -58055,7 +58055,7 @@
         }
       }
     },
-    "/api/governance/teams/{team_id}": {
+    "/bifrost-llm-gateway/api/governance/teams/{team_id}": {
       "get": {
         "operationId": "getTeam",
         "x-mint": {
@@ -58298,7 +58298,7 @@
         }
       }
     },
-    "/api/governance/customers": {
+    "/bifrost-llm-gateway/api/governance/customers": {
       "get": {
         "operationId": "listCustomers",
         "x-mint": {
@@ -58497,7 +58497,7 @@
         }
       }
     },
-    "/api/governance/customers/{customer_id}": {
+    "/bifrost-llm-gateway/api/governance/customers/{customer_id}": {
       "get": {
         "operationId": "getCustomer",
         "x-mint": {
@@ -58740,7 +58740,7 @@
         }
       }
     },
-    "/api/governance/budgets": {
+    "/bifrost-llm-gateway/api/governance/budgets": {
       "get": {
         "operationId": "listBudgets",
         "x-mint": {
@@ -58793,7 +58793,7 @@
         }
       }
     },
-    "/api/governance/rate-limits": {
+    "/bifrost-llm-gateway/api/governance/rate-limits": {
       "get": {
         "operationId": "listRateLimits",
         "x-mint": {
@@ -58846,7 +58846,7 @@
         }
       }
     },
-    "/api/governance/model-configs": {
+    "/bifrost-llm-gateway/api/governance/model-configs": {
       "get": {
         "operationId": "listModelConfigs",
         "x-mint": {
@@ -59044,7 +59044,7 @@
         }
       }
     },
-    "/api/governance/model-configs/{mc_id}": {
+    "/bifrost-llm-gateway/api/governance/model-configs/{mc_id}": {
       "get": {
         "operationId": "getModelConfig",
         "x-mint": {
@@ -59287,7 +59287,7 @@
         }
       }
     },
-    "/api/governance/providers": {
+    "/bifrost-llm-gateway/api/governance/providers": {
       "get": {
         "operationId": "listProviderGovernance",
         "x-mint": {
@@ -59351,7 +59351,7 @@
         }
       }
     },
-    "/api/governance/providers/{provider_name}": {
+    "/bifrost-llm-gateway/api/governance/providers/{provider_name}": {
       "put": {
         "operationId": "updateProviderGovernance",
         "x-mint": {
@@ -59517,7 +59517,7 @@
         }
       }
     },
-    "/api/governance/pricing-overrides": {
+    "/bifrost-llm-gateway/api/governance/pricing-overrides": {
       "get": {
         "operationId": "listPricingOverrides",
         "x-mint": {
@@ -59712,7 +59712,7 @@
         }
       }
     },
-    "/api/governance/pricing-overrides/{id}": {
+    "/bifrost-llm-gateway/api/governance/pricing-overrides/{id}": {
       "put": {
         "operationId": "updatePricingOverride",
         "x-mint": {
@@ -59878,7 +59878,7 @@
         }
       }
     },
-    "/api/teams": {
+    "/bifrost-llm-gateway/api/teams": {
       "get": {
         "operationId": "listTeamsLegacy",
         "x-mint": {
@@ -60069,7 +60069,7 @@
         "deprecated": true
       }
     },
-    "/api/teams/{team_id}": {
+    "/bifrost-llm-gateway/api/teams/{team_id}": {
       "get": {
         "operationId": "getTeamLegacy",
         "x-mint": {
@@ -60330,7 +60330,7 @@
         "deprecated": true
       }
     },
-    "/api/mcp/virtual-mcps": {
+    "/bifrost-llm-gateway/api/mcp/virtual-mcps": {
       "get": {
         "operationId": "listVirtualMCPs",
         "summary": "List Virtual MCPs",
@@ -60730,7 +60730,7 @@
         }
       }
     },
-    "/api/mcp/virtual-mcps/{id}": {
+    "/bifrost-llm-gateway/api/mcp/virtual-mcps/{id}": {
       "get": {
         "operationId": "getVirtualMCP",
         "summary": "Get Virtual MCP by ID",
@@ -61206,7 +61206,7 @@
         }
       }
     },
-    "/api/mcp/virtual-mcps/{id}/virtual-keys/{vkId}": {
+    "/bifrost-llm-gateway/api/mcp/virtual-mcps/{id}/virtual-keys/{vkId}": {
       "post": {
         "operationId": "attachVirtualMCPVirtualKey",
         "summary": "Assign Virtual MCP to a virtual key",
@@ -61400,7 +61400,7 @@
         }
       }
     },
-    "/api/routing/complexity-analyzer-generations": {
+    "/bifrost-llm-gateway/api/routing/complexity-analyzer-generations": {
       "get": {
         "operationId": "listComplexityGenerations",
         "x-mint": {
@@ -61464,7 +61464,7 @@
         }
       }
     },
-    "/api/routing/complexity-analyzer-generations/{namespace}": {
+    "/bifrost-llm-gateway/api/routing/complexity-analyzer-generations/{namespace}": {
       "delete": {
         "operationId": "deleteComplexityGeneration",
         "x-mint": {
@@ -61545,7 +61545,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions": {
       "get": {
         "operationId": "listComplexitySuggestions",
         "x-mint": {
@@ -61958,7 +61958,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/test": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/test": {
       "post": {
         "operationId": "testComplexitySuggestionPhrases",
         "x-mint": {
@@ -62210,7 +62210,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/runs": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/runs": {
       "get": {
         "operationId": "listComplexitySuggestionRuns",
         "x-mint": {
@@ -62559,7 +62559,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/runs/estimate": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/runs/estimate": {
       "get": {
         "operationId": "estimateComplexitySuggestionRun",
         "x-mint": {
@@ -62693,7 +62693,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/runs/{run_id}/cancel": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/runs/{run_id}/cancel": {
       "post": {
         "operationId": "cancelComplexitySuggestionRun",
         "x-mint": {
@@ -62920,7 +62920,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/impact": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/impact": {
       "post": {
         "operationId": "replayComplexitySuggestionImpact",
         "x-mint": {
@@ -63244,7 +63244,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/{suggestion_id}": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/{suggestion_id}": {
       "get": {
         "operationId": "getComplexitySuggestion",
         "x-mint": {
@@ -63465,7 +63465,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/suggestions/{suggestion_id}/status": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/suggestions/{suggestion_id}/status": {
       "put": {
         "operationId": "updateComplexitySuggestionStatus",
         "x-mint": {
@@ -63710,7 +63710,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/phrases": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/phrases": {
       "post": {
         "operationId": "addModelRouterPhrases",
         "x-mint": {
@@ -63919,7 +63919,7 @@
         }
       }
     },
-    "/api/routing/model-routers": {
+    "/bifrost-llm-gateway/api/routing/model-routers": {
       "get": {
         "operationId": "listModelRouters",
         "x-mint": {
@@ -64111,7 +64111,7 @@
         }
       }
     },
-    "/api/routing/model-routers/defaults": {
+    "/bifrost-llm-gateway/api/routing/model-routers/defaults": {
       "get": {
         "operationId": "getModelRouterDefaults",
         "x-mint": {
@@ -64154,7 +64154,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}": {
       "get": {
         "operationId": "getModelRouter",
         "x-mint": {
@@ -64412,7 +64412,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/reset": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/reset": {
       "post": {
         "operationId": "resetModelRouter",
         "x-mint": {
@@ -64496,7 +64496,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/targets": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/targets": {
       "put": {
         "operationId": "setModelRouterTargets",
         "x-mint": {
@@ -64590,7 +64590,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/routing": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/routing": {
       "put": {
         "operationId": "setModelRouterRouting",
         "x-mint": {
@@ -64748,7 +64748,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/status": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/status": {
       "get": {
         "operationId": "getModelRouterStatus",
         "x-mint": {
@@ -64989,7 +64989,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/status/retry": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/status/retry": {
       "post": {
         "operationId": "retryModelRouterWarmup",
         "x-mint": {
@@ -65240,7 +65240,7 @@
         }
       }
     },
-    "/api/routing/model-routers/{router_id}/classify": {
+    "/bifrost-llm-gateway/api/routing/model-routers/{router_id}/classify": {
       "post": {
         "operationId": "classifyWithModelRouter",
         "x-mint": {
@@ -65557,7 +65557,7 @@
         }
       }
     },
-    "/api/logs": {
+    "/bifrost-llm-gateway/api/logs": {
       "get": {
         "operationId": "getLogs",
         "x-mint": {
@@ -66119,7 +66119,7 @@
         }
       }
     },
-    "/api/logs/search": {
+    "/bifrost-llm-gateway/api/logs/search": {
       "get": {
         "operationId": "searchLogs",
         "x-mint": {
@@ -66485,7 +66485,7 @@
         }
       }
     },
-    "/api/logs/{id}": {
+    "/bifrost-llm-gateway/api/logs/{id}": {
       "get": {
         "operationId": "getLogById",
         "x-mint": {
@@ -66569,7 +66569,7 @@
         }
       }
     },
-    "/api/logs/{id}/trace": {
+    "/bifrost-llm-gateway/api/logs/{id}/trace": {
       "get": {
         "operationId": "getLogTrace",
         "x-mint": {
@@ -66832,7 +66832,7 @@
         }
       }
     },
-    "/api/logs/sessions/{session_id}": {
+    "/bifrost-llm-gateway/api/logs/sessions/{session_id}": {
       "get": {
         "operationId": "getLogSessionById",
         "x-mint": {
@@ -66977,7 +66977,7 @@
         }
       }
     },
-    "/api/logs/sessions/{session_id}/summary": {
+    "/bifrost-llm-gateway/api/logs/sessions/{session_id}/summary": {
       "get": {
         "operationId": "getLogSessionSummaryById",
         "x-mint": {
@@ -67070,7 +67070,7 @@
         }
       }
     },
-    "/api/logs/stats": {
+    "/bifrost-llm-gateway/api/logs/stats": {
       "get": {
         "operationId": "getLogsStats",
         "x-mint": {
@@ -67515,7 +67515,7 @@
         }
       }
     },
-    "/api/logs/histogram": {
+    "/bifrost-llm-gateway/api/logs/histogram": {
       "get": {
         "operationId": "getLogsHistogram",
         "x-mint": {
@@ -67983,7 +67983,7 @@
         }
       }
     },
-    "/api/logs/histogram/tokens": {
+    "/bifrost-llm-gateway/api/logs/histogram/tokens": {
       "get": {
         "operationId": "getLogsTokenHistogram",
         "x-mint": {
@@ -68451,7 +68451,7 @@
         }
       }
     },
-    "/api/logs/histogram/cost": {
+    "/bifrost-llm-gateway/api/logs/histogram/cost": {
       "get": {
         "operationId": "getLogsCostHistogram",
         "x-mint": {
@@ -68940,7 +68940,7 @@
         }
       }
     },
-    "/api/logs/histogram/models": {
+    "/bifrost-llm-gateway/api/logs/histogram/models": {
       "get": {
         "operationId": "getLogsModelHistogram",
         "x-mint": {
@@ -69448,7 +69448,7 @@
         }
       }
     },
-    "/api/logs/histogram/latency": {
+    "/bifrost-llm-gateway/api/logs/histogram/latency": {
       "get": {
         "operationId": "getLogsLatencyHistogram",
         "x-mint": {
@@ -69936,7 +69936,7 @@
         }
       }
     },
-    "/api/logs/histogram/cost/by-provider": {
+    "/bifrost-llm-gateway/api/logs/histogram/cost/by-provider": {
       "get": {
         "operationId": "getLogsProviderCostHistogram",
         "x-mint": {
@@ -70408,7 +70408,7 @@
         }
       }
     },
-    "/api/logs/histogram/tokens/by-provider": {
+    "/bifrost-llm-gateway/api/logs/histogram/tokens/by-provider": {
       "get": {
         "operationId": "getLogsProviderTokenHistogram",
         "x-mint": {
@@ -70892,7 +70892,7 @@
         }
       }
     },
-    "/api/logs/histogram/latency/by-provider": {
+    "/bifrost-llm-gateway/api/logs/histogram/latency/by-provider": {
       "get": {
         "operationId": "getLogsProviderLatencyHistogram",
         "x-mint": {
@@ -71380,7 +71380,7 @@
         }
       }
     },
-    "/api/logs/histogram/cost/by-dimension": {
+    "/bifrost-llm-gateway/api/logs/histogram/cost/by-dimension": {
       "get": {
         "operationId": "getLogsDimensionCostHistogram",
         "x-mint": {
@@ -71886,7 +71886,7 @@
         }
       }
     },
-    "/api/logs/histogram/tokens/by-dimension": {
+    "/bifrost-llm-gateway/api/logs/histogram/tokens/by-dimension": {
       "get": {
         "operationId": "getLogsDimensionTokenHistogram",
         "x-mint": {
@@ -72403,7 +72403,7 @@
         }
       }
     },
-    "/api/logs/histogram/latency/by-dimension": {
+    "/bifrost-llm-gateway/api/logs/histogram/latency/by-dimension": {
       "get": {
         "operationId": "getLogsDimensionLatencyHistogram",
         "x-mint": {
@@ -72924,7 +72924,7 @@
         }
       }
     },
-    "/api/logs/dropped": {
+    "/bifrost-llm-gateway/api/logs/dropped": {
       "get": {
         "operationId": "getDroppedRequests",
         "x-mint": {
@@ -72964,7 +72964,7 @@
         }
       }
     },
-    "/api/logs/filterdata": {
+    "/bifrost-llm-gateway/api/logs/filterdata": {
       "get": {
         "operationId": "getAvailableFilterData",
         "x-mint": {
@@ -73108,7 +73108,7 @@
         }
       }
     },
-    "/api/logs/histogram/throughput": {
+    "/bifrost-llm-gateway/api/logs/histogram/throughput": {
       "get": {
         "operationId": "getLogsThroughputHistogram",
         "x-mint": {
@@ -73573,7 +73573,7 @@
         }
       }
     },
-    "/api/logs/histogram/throughput/by-provider": {
+    "/bifrost-llm-gateway/api/logs/histogram/throughput/by-provider": {
       "get": {
         "operationId": "getLogsProviderThroughputHistogram",
         "x-mint": {
@@ -74054,7 +74054,7 @@
         }
       }
     },
-    "/api/logs/rankings": {
+    "/bifrost-llm-gateway/api/logs/rankings": {
       "get": {
         "operationId": "getModelRankings",
         "x-mint": {
@@ -74601,7 +74601,7 @@
         }
       }
     },
-    "/api/logs/rankings/by-dimension": {
+    "/bifrost-llm-gateway/api/logs/rankings/by-dimension": {
       "get": {
         "operationId": "getDimensionRankings",
         "x-mint": {
@@ -75160,7 +75160,7 @@
         }
       }
     },
-    "/api/logs/dashboard": {
+    "/bifrost-llm-gateway/api/logs/dashboard": {
       "get": {
         "operationId": "getDashboard",
         "x-mint": {
@@ -76422,7 +76422,7 @@
         }
       }
     },
-    "/api/logs/recalculate-cost": {
+    "/bifrost-llm-gateway/api/logs/recalculate-cost": {
       "post": {
         "operationId": "recalculateLogCosts",
         "x-bifrost-destructive": true,
@@ -76506,7 +76506,7 @@
         }
       }
     },
-    "/api/logs/recalculate-cost/status": {
+    "/bifrost-llm-gateway/api/logs/recalculate-cost/status": {
       "get": {
         "operationId": "getRecalculateCostStatus",
         "x-mint": {
@@ -76579,7 +76579,7 @@
         }
       }
     },
-    "/api/logs/recalculate-cost/cancel": {
+    "/bifrost-llm-gateway/api/logs/recalculate-cost/cancel": {
       "post": {
         "operationId": "cancelRecalculateCost",
         "x-mint": {
@@ -76659,7 +76659,7 @@
         }
       }
     },
-    "/api/logs/user-agent-mappings": {
+    "/bifrost-llm-gateway/api/logs/user-agent-mappings": {
       "get": {
         "operationId": "listUserAgentMappings",
         "x-mint": {
@@ -76954,7 +76954,7 @@
         }
       }
     },
-    "/api/logs/user-agent-mappings/{id}": {
+    "/bifrost-llm-gateway/api/logs/user-agent-mappings/{id}": {
       "put": {
         "operationId": "updateUserAgentMapping",
         "x-mint": {
@@ -77226,7 +77226,7 @@
         }
       }
     },
-    "/api/logs/app-icons": {
+    "/bifrost-llm-gateway/api/logs/app-icons": {
       "get": {
         "operationId": "listAppIcons",
         "x-mint": {
@@ -77301,7 +77301,7 @@
         }
       }
     },
-    "/api/mcp-logs": {
+    "/bifrost-llm-gateway/api/mcp-logs": {
       "get": {
         "operationId": "getMCPLogs",
         "x-mint": {
@@ -77839,7 +77839,7 @@
         }
       }
     },
-    "/api/mcp-logs/{id}": {
+    "/bifrost-llm-gateway/api/mcp-logs/{id}": {
       "get": {
         "operationId": "getMCPLogById",
         "x-mint": {
@@ -78032,7 +78032,7 @@
         }
       }
     },
-    "/api/mcp-logs/stats": {
+    "/bifrost-llm-gateway/api/mcp-logs/stats": {
       "get": {
         "operationId": "getMCPLogsStats",
         "x-mint": {
@@ -78376,7 +78376,7 @@
         }
       }
     },
-    "/api/mcp-logs/filterdata": {
+    "/bifrost-llm-gateway/api/mcp-logs/filterdata": {
       "get": {
         "operationId": "getMCPLogsFilterData",
         "x-mint": {
@@ -78569,7 +78569,7 @@
         }
       }
     },
-    "/api/mcp-logs/histogram": {
+    "/bifrost-llm-gateway/api/mcp-logs/histogram": {
       "get": {
         "operationId": "getMCPLogsHistogram",
         "x-mint": {
@@ -78857,7 +78857,7 @@
         }
       }
     },
-    "/api/mcp-logs/histogram/cost": {
+    "/bifrost-llm-gateway/api/mcp-logs/histogram/cost": {
       "get": {
         "operationId": "getMCPLogsCostHistogram",
         "x-mint": {
@@ -79131,7 +79131,7 @@
         }
       }
     },
-    "/api/mcp-logs/histogram/latency": {
+    "/bifrost-llm-gateway/api/mcp-logs/histogram/latency": {
       "get": {
         "operationId": "getMCPLogsLatencyHistogram",
         "x-mint": {
@@ -79434,7 +79434,7 @@
         }
       }
     },
-    "/api/mcp-logs/histogram/top-tools": {
+    "/bifrost-llm-gateway/api/mcp-logs/histogram/top-tools": {
       "get": {
         "operationId": "getMCPLogsTopTools",
         "x-mint": {
@@ -79707,7 +79707,7 @@
         }
       }
     },
-    "/api/prompt-repo/folders": {
+    "/bifrost-llm-gateway/api/prompt-repo/folders": {
       "get": {
         "operationId": "listFolders",
         "x-mint": {
@@ -79907,7 +79907,7 @@
         }
       }
     },
-    "/api/prompt-repo/folders/{id}": {
+    "/bifrost-llm-gateway/api/prompt-repo/folders/{id}": {
       "get": {
         "operationId": "getFolder",
         "x-mint": {
@@ -80213,7 +80213,7 @@
         }
       }
     },
-    "/api/prompt-repo/prompts": {
+    "/bifrost-llm-gateway/api/prompt-repo/prompts": {
       "get": {
         "operationId": "listPrompts",
         "x-mint": {
@@ -80833,7 +80833,7 @@
         }
       }
     },
-    "/api/prompt-repo/prompts/{id}": {
+    "/bifrost-llm-gateway/api/prompt-repo/prompts/{id}": {
       "get": {
         "operationId": "getPrompt",
         "x-mint": {
@@ -81549,7 +81549,7 @@
         }
       }
     },
-    "/api/prompt-repo/prompts/{id}/versions": {
+    "/bifrost-llm-gateway/api/prompt-repo/prompts/{id}/versions": {
       "get": {
         "operationId": "listPromptVersions",
         "x-mint": {
@@ -81856,7 +81856,7 @@
         }
       }
     },
-    "/api/prompt-repo/versions/{id}": {
+    "/bifrost-llm-gateway/api/prompt-repo/versions/{id}": {
       "get": {
         "operationId": "getPromptVersion",
         "x-mint": {
@@ -82061,7 +82061,7 @@
         }
       }
     },
-    "/api/prompt-repo/prompts/{id}/sessions": {
+    "/bifrost-llm-gateway/api/prompt-repo/prompts/{id}/sessions": {
       "get": {
         "operationId": "listPromptSessions",
         "x-mint": {
@@ -82378,7 +82378,7 @@
         }
       }
     },
-    "/api/prompt-repo/sessions/{id}": {
+    "/bifrost-llm-gateway/api/prompt-repo/sessions/{id}": {
       "get": {
         "operationId": "getPromptSession",
         "x-mint": {
@@ -82770,7 +82770,7 @@
         }
       }
     },
-    "/api/prompt-repo/sessions/{id}/rename": {
+    "/bifrost-llm-gateway/api/prompt-repo/sessions/{id}/rename": {
       "put": {
         "operationId": "renamePromptSession",
         "x-mint": {
@@ -82934,7 +82934,7 @@
         }
       }
     },
-    "/api/prompt-repo/sessions/{id}/commit": {
+    "/bifrost-llm-gateway/api/prompt-repo/sessions/{id}/commit": {
       "post": {
         "operationId": "commitPromptSession",
         "x-mint": {
@@ -83103,7 +83103,7 @@
         }
       }
     },
-    "/api/skills/files/upload": {
+    "/bifrost-llm-gateway/api/skills/files/upload": {
       "post": {
         "operationId": "uploadSkillFile",
         "x-mint": {
@@ -83176,7 +83176,7 @@
         }
       }
     },
-    "/api/skills/files/orphans": {
+    "/bifrost-llm-gateway/api/skills/files/orphans": {
       "delete": {
         "operationId": "cleanupOrphanSkillFiles",
         "x-mint": {
@@ -83240,7 +83240,7 @@
         }
       }
     },
-    "/api/skills/all/version": {
+    "/bifrost-llm-gateway/api/skills/all/version": {
       "get": {
         "operationId": "getAllSkillsVersion",
         "x-mint": {
@@ -83364,7 +83364,7 @@
         }
       }
     },
-    "/api/skills": {
+    "/bifrost-llm-gateway/api/skills": {
       "get": {
         "operationId": "listSkills",
         "x-mint": {
@@ -83546,7 +83546,7 @@
         }
       }
     },
-    "/api/skills/{id}": {
+    "/bifrost-llm-gateway/api/skills/{id}": {
       "get": {
         "operationId": "getSkill",
         "x-mint": {
@@ -83803,7 +83803,7 @@
         }
       }
     },
-    "/api/skills/{id}/versions": {
+    "/bifrost-llm-gateway/api/skills/{id}/versions": {
       "get": {
         "operationId": "listSkillVersions",
         "x-mint": {
@@ -83932,7 +83932,7 @@
         }
       }
     },
-    "/api/skills/{id}/shift-version": {
+    "/bifrost-llm-gateway/api/skills/{id}/shift-version": {
       "post": {
         "operationId": "shiftSkillVersion",
         "x-mint": {
@@ -84026,7 +84026,7 @@
         }
       }
     },
-    "/api/skills/serve/claude-code/.claude-plugin/marketplace.json": {
+    "/bifrost-llm-gateway/api/skills/serve/claude-code/.claude-plugin/marketplace.json": {
       "get": {
         "operationId": "getClaudeCodeSkillsMarketplace",
         "x-mint": {
@@ -84082,7 +84082,7 @@
         }
       }
     },
-    "/api/skills/serve/codex/.agents/plugins/marketplace.json": {
+    "/bifrost-llm-gateway/api/skills/serve/codex/.agents/plugins/marketplace.json": {
       "get": {
         "operationId": "getCodexSkillsMarketplace",
         "x-mint": {
@@ -84138,7 +84138,7 @@
         }
       }
     },
-    "/api/skills/serve/all/download.zip": {
+    "/bifrost-llm-gateway/api/skills/serve/all/download.zip": {
       "get": {
         "operationId": "downloadAllSkills",
         "x-mint": {
@@ -84193,7 +84193,7 @@
         }
       }
     },
-    "/api/skills/serve/{skill-name}/download.zip": {
+    "/bifrost-llm-gateway/api/skills/serve/{skill-name}/download.zip": {
       "get": {
         "operationId": "downloadSkill",
         "x-mint": {
@@ -84261,7 +84261,7 @@
         }
       }
     },
-    "/api/skills/serve/{skill-name}/files/{filepath}": {
+    "/bifrost-llm-gateway/api/skills/serve/{skill-name}/files/{filepath}": {
       "get": {
         "operationId": "downloadSkillFile",
         "x-mint": {
@@ -84338,7 +84338,7 @@
         }
       }
     },
-    "/api/cache/clear/{cacheId}": {
+    "/bifrost-llm-gateway/api/cache/clear/{cacheId}": {
       "delete": {
         "operationId": "clearCacheByCacheId",
         "x-mint": {
@@ -84402,7 +84402,7 @@
         }
       }
     },
-    "/api/cache/clear-by-key/{cacheKey}": {
+    "/bifrost-llm-gateway/api/cache/clear-by-key/{cacheKey}": {
       "delete": {
         "operationId": "clearCacheByCacheKey",
         "x-mint": {
@@ -84466,7 +84466,7 @@
         }
       }
     },
-    "/ws": {
+    "/bifrost-llm-gateway/ws": {
       "get": {
         "operationId": "websocketConnect",
         "x-mint": {
@@ -84583,7 +84583,7 @@
         }
       }
     },
-    "/mcp": {
+    "/bifrost-llm-gateway/mcp": {
       "post": {
         "operationId": "mcpServerMessage",
         "x-mint": {
@@ -84720,7 +84720,7 @@
         ]
       }
     },
-    "/v1/mcp": {
+    "/bifrost-llm-gateway/v1/mcp": {
       "post": {
         "operationId": "bifrostMCPMessage",
         "x-mint": {
@@ -84899,7 +84899,7 @@
         }
       }
     },
-    "/metrics": {
+    "/bifrost-llm-gateway/metrics": {
       "get": {
         "operationId": "getMetrics",
         "x-mint": {
@@ -84932,7 +84932,7 @@
         }
       }
     },
-    "/api/webhooks": {
+    "/bifrost-llm-gateway/api/webhooks": {
       "get": {
         "operationId": "listWebhookEndpoints",
         "x-mint": {
@@ -85108,7 +85108,7 @@
         ]
       }
     },
-    "/api/webhooks/{id}": {
+    "/bifrost-llm-gateway/api/webhooks/{id}": {
       "get": {
         "operationId": "getWebhookEndpoint",
         "x-mint": {
@@ -85326,7 +85326,7 @@
         ]
       }
     },
-    "/api/webhooks/{id}/rotate-secret": {
+    "/bifrost-llm-gateway/api/webhooks/{id}/rotate-secret": {
       "post": {
         "operationId": "rotateWebhookEndpointSecret",
         "x-bifrost-destructive": true,
@@ -85395,7 +85395,7 @@
         ]
       }
     },
-    "/api/webhooks/{id}/test": {
+    "/bifrost-llm-gateway/api/webhooks/{id}/test": {
       "post": {
         "operationId": "testWebhookEndpoint",
         "x-mint": {
@@ -85483,7 +85483,7 @@
         ]
       }
     },
-    "/api/webhooks/{id}/deliveries": {
+    "/bifrost-llm-gateway/api/webhooks/{id}/deliveries": {
       "get": {
         "operationId": "listWebhookDeliveries",
         "x-mint": {
@@ -85564,7 +85564,7 @@
         ]
       }
     },
-    "/api/webhooks/deliveries": {
+    "/bifrost-llm-gateway/api/webhooks/deliveries": {
       "get": {
         "operationId": "searchWebhookDeliveries",
         "x-mint": {
@@ -85741,7 +85741,7 @@
         ]
       }
     },
-    "/api/webhooks/deliveries/{id}/redeliver": {
+    "/bifrost-llm-gateway/api/webhooks/deliveries/{id}/redeliver": {
       "post": {
         "operationId": "redeliverWebhook",
         "x-mint": {
@@ -85825,7 +85825,7 @@
         ]
       }
     },
-    "/api/notifications": {
+    "/bifrost-llm-gateway/api/notifications": {
       "get": {
         "operationId": "listNotifications",
         "x-mint": {
@@ -85982,7 +85982,7 @@
         ]
       }
     },
-    "/api/rss/feeds": {
+    "/bifrost-llm-gateway/api/rss/feeds": {
       "get": {
         "operationId": "listRSSFeeds",
         "summary": "List news feeds",
@@ -86110,7 +86110,7 @@
         ]
       }
     },
-    "/api/rss/feeds/{id}": {
+    "/bifrost-llm-gateway/api/rss/feeds/{id}": {
       "put": {
         "operationId": "updateRSSFeed",
         "summary": "Update a news feed",
@@ -86280,7 +86280,7 @@
         ]
       }
     },
-    "/api/rss/items": {
+    "/bifrost-llm-gateway/api/rss/items": {
       "get": {
         "operationId": "listRSSItems",
         "summary": "List news items",
@@ -86353,7 +86353,7 @@
         ]
       }
     },
-    "/api/rss/settings": {
+    "/bifrost-llm-gateway/api/rss/settings": {
       "get": {
         "operationId": "getRSSSettings",
         "summary": "Get news settings",
@@ -86471,7 +86471,7 @@
         ]
       }
     },
-    "/api/sidekiq/jobs": {
+    "/bifrost-llm-gateway/api/sidekiq/jobs": {
       "get": {
         "operationId": "listSidekiqJobs",
         "summary": "List background jobs",
@@ -86553,7 +86553,7 @@
         ]
       }
     },
-    "/api/sidekiq/jobs/{id}/cancel": {
+    "/bifrost-llm-gateway/api/sidekiq/jobs/{id}/cancel": {
       "post": {
         "operationId": "cancelSidekiqJob",
         "summary": "Cancel a background job",
@@ -86634,7 +86634,7 @@
         ]
       }
     },
-    "/api/warp/config": {
+    "/bifrost-llm-gateway/api/warp/config": {
       "get": {
         "operationId": "getWarpConfig",
         "summary": "Read Warp configuration",
@@ -86755,7 +86755,7 @@
         ]
       }
     },
-    "/api/warp/log-index/backfill": {
+    "/bifrost-llm-gateway/api/warp/log-index/backfill": {
       "post": {
         "operationId": "startWarpLogEmbeddingBackfill",
         "summary": "Start a Warp log embedding backfill",
@@ -86828,7 +86828,7 @@
         }
       }
     },
-    "/api/warp/log-index/backfill/status": {
+    "/bifrost-llm-gateway/api/warp/log-index/backfill/status": {
       "get": {
         "operationId": "getWarpLogEmbeddingBackfillStatus",
         "summary": "Read Warp log embedding backfill progress",
@@ -86890,7 +86890,7 @@
         }
       }
     },
-    "/api/warp/log-index/backfill/cancel": {
+    "/bifrost-llm-gateway/api/warp/log-index/backfill/cancel": {
       "post": {
         "operationId": "cancelWarpLogEmbeddingBackfill",
         "summary": "Cancel a Warp log embedding backfill",
@@ -86968,7 +86968,7 @@
         }
       }
     },
-    "/api/warp/log-index/topics": {
+    "/bifrost-llm-gateway/api/warp/log-index/topics": {
       "post": {
         "operationId": "startWarpTopicClustering",
         "summary": "Compute Warp topic clusters",
@@ -87048,7 +87048,7 @@
         }
       }
     },
-    "/api/warp/log-index/topics/status": {
+    "/bifrost-llm-gateway/api/warp/log-index/topics/status": {
       "get": {
         "operationId": "getWarpTopicClusteringStatus",
         "summary": "Read Warp topic clustering progress",
@@ -87110,7 +87110,7 @@
         }
       }
     },
-    "/api/warp/log-index/topics/cancel": {
+    "/bifrost-llm-gateway/api/warp/log-index/topics/cancel": {
       "post": {
         "operationId": "cancelWarpTopicClustering",
         "summary": "Cancel Warp topic clustering",
@@ -87188,7 +87188,7 @@
         }
       }
     },
-    "/api/warp/chat": {
+    "/bifrost-llm-gateway/api/warp/chat": {
       "post": {
         "operationId": "warpSession",
         "summary": "Ask Warp a question",
@@ -87283,7 +87283,7 @@
         ]
       }
     },
-    "/api/warp/log-index/status": {
+    "/bifrost-llm-gateway/api/warp/log-index/status": {
       "get": {
         "operationId": "getWarpLogIndexStatus",
         "summary": "Read Warp semantic search index status",
@@ -87333,7 +87333,7 @@
         }
       }
     },
-    "/api/warp/conversations": {
+    "/bifrost-llm-gateway/api/warp/conversations": {
       "get": {
         "operationId": "listWarpConversations",
         "summary": "List the caller's Warp conversations",
@@ -87405,7 +87405,7 @@
         }
       }
     },
-    "/api/warp/conversations/{id}": {
+    "/bifrost-llm-gateway/api/warp/conversations/{id}": {
       "get": {
         "operationId": "getWarpConversation",
         "summary": "Read one Warp conversation",
@@ -87556,7 +87556,7 @@
         }
       }
     },
-    "/api/agents": {
+    "/bifrost-llm-gateway/api/agents": {
       "post": {
         "operationId": "agents_post",
         "summary": "Register agent",
@@ -87721,7 +87721,7 @@
         }
       }
     },
-    "/api/agents/{name}": {
+    "/bifrost-llm-gateway/api/agents/{name}": {
       "get": {
         "operationId": "agent_get",
         "summary": "Get agent",
@@ -87979,7 +87979,7 @@
         }
       }
     },
-    "/api/agents/inspect": {
+    "/bifrost-llm-gateway/api/agents/inspect": {
       "post": {
         "operationId": "inspect_agent_post",
         "summary": "Inspect agent card",
@@ -88062,7 +88062,7 @@
         }
       }
     },
-    "/api/agents/{name}/inspect": {
+    "/bifrost-llm-gateway/api/agents/{name}/inspect": {
       "post": {
         "operationId": "inspect_saved_agent_post",
         "summary": "Inspect saved agent card",
@@ -88165,7 +88165,7 @@
         }
       }
     },
-    "/api/agents/push-configs": {
+    "/bifrost-llm-gateway/api/agents/push-configs": {
       "get": {
         "operationId": "agent_push_configs_get",
         "summary": "List stored push configurations",
@@ -88312,7 +88312,7 @@
         }
       }
     },
-    "/api/agents/push-configs/{agent}/{task}/{config}": {
+    "/bifrost-llm-gateway/api/agents/push-configs/{agent}/{task}/{config}": {
       "delete": {
         "operationId": "agent_push_config_delete",
         "summary": "Delete stored push configuration",
@@ -88414,7 +88414,7 @@
         }
       }
     },
-    "/api/agents/history": {
+    "/bifrost-llm-gateway/api/agents/history": {
       "get": {
         "operationId": "agent_history_get",
         "summary": "List agent history",
@@ -88888,7 +88888,7 @@
         }
       }
     },
-    "/api/agents/history/stats": {
+    "/bifrost-llm-gateway/api/agents/history/stats": {
       "get": {
         "operationId": "agent_history_stats_get",
         "summary": "Get agent history statistics",
@@ -89183,7 +89183,7 @@
         }
       }
     },
-    "/api/agents/history/histogram": {
+    "/bifrost-llm-gateway/api/agents/history/histogram": {
       "get": {
         "operationId": "agent_history_histogram_get",
         "summary": "Get agent history histogram",
@@ -89478,7 +89478,7 @@
         }
       }
     },
-    "/api/agents/history/top-agents": {
+    "/bifrost-llm-gateway/api/agents/history/top-agents": {
       "get": {
         "operationId": "agent_history_top_agents_get",
         "summary": "Get top agents",
@@ -89773,7 +89773,7 @@
         }
       }
     },
-    "/api/agents/history/filterdata": {
+    "/bifrost-llm-gateway/api/agents/history/filterdata": {
       "get": {
         "operationId": "agent_history_filterdata_get",
         "summary": "Get agent history filter values",
@@ -89866,7 +89866,7 @@
         }
       }
     },
-    "/api/agents/history/{id}": {
+    "/bifrost-llm-gateway/api/agents/history/{id}": {
       "get": {
         "operationId": "agent_history_entry_get",
         "summary": "Get agent history entry",
@@ -89985,7 +89985,7 @@
         }
       }
     },
-    "/agents/a2a/{name}/.well-known/agent-card.json": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/.well-known/agent-card.json": {
       "get": {
         "operationId": "agent_card_get",
         "summary": "Get gateway agent card",
@@ -90038,7 +90038,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/json-rpc": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/json-rpc": {
       "post": {
         "operationId": "agent_json_rpc_post",
         "summary": "Call agent over JSON-RPC",
@@ -90147,7 +90147,7 @@
         }
       }
     },
-    "/agents/a2a/{name}/rest/message:send": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/message:send": {
       "post": {
         "operationId": "agent_rest_message_send_post",
         "summary": "Send message",
@@ -90282,7 +90282,7 @@
         }
       }
     },
-    "/agents/a2a/{name}/rest/message:stream": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/message:stream": {
       "post": {
         "operationId": "agent_rest_message_stream_post",
         "summary": "Send streaming message",
@@ -90417,7 +90417,7 @@
         }
       }
     },
-    "/agents/a2a/{name}/rest/tasks": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/tasks": {
       "get": {
         "operationId": "agent_rest_tasks_get",
         "summary": "List tasks",
@@ -90598,7 +90598,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/rest/tasks/{taskId}": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/tasks/{taskId}": {
       "get": {
         "operationId": "agent_rest_tasks_taskId_get",
         "summary": "Get task",
@@ -90739,7 +90739,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/rest/tasks/{taskId}:cancel": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/tasks/{taskId}:cancel": {
       "post": {
         "operationId": "agent_rest_tasks_taskId_cancel_post",
         "summary": "Cancel task",
@@ -90872,7 +90872,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/rest/tasks/{taskId}:subscribe": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/tasks/{taskId}:subscribe": {
       "post": {
         "operationId": "agent_rest_tasks_taskId_subscribe_post",
         "summary": "Subscribe to task",
@@ -91005,7 +91005,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/rest/tasks/{taskId}/pushNotificationConfigs": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/tasks/{taskId}/pushNotificationConfigs": {
       "post": {
         "operationId": "agent_rest_tasks_taskId_pushNotificationConfigs_post",
         "summary": "Create task push configuration",
@@ -91279,7 +91279,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/rest/tasks/{taskId}/pushNotificationConfigs/{configId}": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/tasks/{taskId}/pushNotificationConfigs/{configId}": {
       "get": {
         "operationId": "agent_rest_tasks_taskId_pushNotificationConfigs_configId_get",
         "summary": "Get task push configuration",
@@ -91552,7 +91552,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/rest/extendedAgentCard": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/rest/extendedAgentCard": {
       "get": {
         "operationId": "agent_rest_extendedAgentCard_get",
         "summary": "Get extended agent card",
@@ -91677,7 +91677,7 @@
         ]
       }
     },
-    "/agents/a2a/{name}/push/callback": {
+    "/bifrost-llm-gateway/agents/a2a/{name}/push/callback": {
       "post": {
         "operationId": "agent_push_callback_post",
         "summary": "Receive upstream push notification",
@@ -91777,7 +91777,7 @@
         }
       }
     },
-    "/api/relays": {
+    "/bifrost-llm-gateway/api/relays": {
       "get": {
         "operationId": "listRelays",
         "x-mint": {
@@ -91991,7 +91991,7 @@
         }
       }
     },
-    "/api/relays/{name}": {
+    "/bifrost-llm-gateway/api/relays/{name}": {
       "get": {
         "operationId": "getRelay",
         "x-mint": {
@@ -92282,7 +92282,7 @@
         }
       }
     },
-    "/api/relays/usage-preview": {
+    "/bifrost-llm-gateway/api/relays/usage-preview": {
       "post": {
         "operationId": "previewRelayUsage",
         "x-mint": {
@@ -92408,7 +92408,7 @@
         }
       }
     },
-    "/api/relays/openapi-spec": {
+    "/bifrost-llm-gateway/api/relays/openapi-spec": {
       "post": {
         "operationId": "fetchRelayOpenAPISpec",
         "x-mint": {
@@ -92513,7 +92513,7 @@
         }
       }
     },
-    "/api/relay-logs": {
+    "/bifrost-llm-gateway/api/relay-logs": {
       "get": {
         "operationId": "getRelayLogs",
         "x-mint": {
@@ -92939,7 +92939,7 @@
         }
       }
     },
-    "/api/relay-logs/{id}": {
+    "/bifrost-llm-gateway/api/relay-logs/{id}": {
       "get": {
         "operationId": "getRelayLogById",
         "x-mint": {
@@ -93033,7 +93033,7 @@
         }
       }
     },
-    "/api/relay-logs/stats": {
+    "/bifrost-llm-gateway/api/relay-logs/stats": {
       "get": {
         "operationId": "getRelayLogsStats",
         "x-mint": {
@@ -93320,7 +93320,7 @@
         }
       }
     },
-    "/api/relay-logs/filterdata": {
+    "/bifrost-llm-gateway/api/relay-logs/filterdata": {
       "get": {
         "operationId": "getRelayLogsFilterData",
         "x-mint": {
@@ -93411,7 +93411,7 @@
         }
       }
     },
-    "/api/relay-logs/histogram": {
+    "/bifrost-llm-gateway/api/relay-logs/histogram": {
       "get": {
         "operationId": "getRelayLogsHistogram",
         "x-mint": {
@@ -93710,7 +93710,7 @@
         }
       }
     },
-    "/api/relay-logs/top-endpoints": {
+    "/bifrost-llm-gateway/api/relay-logs/top-endpoints": {
       "get": {
         "operationId": "getRelayLogsTopEndpoints",
         "x-mint": {
@@ -93960,7 +93960,7 @@
         }
       }
     },
-    "/relay/{endpoint}/{path}": {
+    "/bifrost-llm-gateway/relay/{endpoint}/{path}": {
       "get": {
         "operationId": "relayGet",
         "summary": "Relay a GET request",

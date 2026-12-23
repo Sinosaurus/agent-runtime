@@ -17,12 +17,12 @@ data:
   SSE_HEARTBEAT_MS: "15000"
   SHUTDOWN_GRACE_MS: "240000"
   WORKSPACE_TTL_HOURS: "24"
-  # 指向同命名空间的 bifrost-llm-gateway（Claude Code 会自动在后面拼 /v1/messages）
-  ANTHROPIC_BASE_URL: "http://bifrost-llm-gateway.default.svc.cluster.local:8080/anthropic"
+  # 指向同命名空间的 bifrost-llm-gateway（含 /bifrost-llm-gateway 前缀，Claude Code 会自动在后面拼 /v1/messages）
+  ANTHROPIC_BASE_URL: "http://bifrost-llm-gateway.default.svc.cluster.local:8080/bifrost-llm-gateway/anthropic"
   # 如 Bifrost 开启了 Virtual Key 鉴权，填写真实 Virtual Key；未开启则可保留默认或留空
   ANTHROPIC_AUTH_TOKEN: "sk-bifrost-internal-CHANGEME"
   # 排查纯对话时建议先保持为空 ""；Bifrost 配好 MCP Server 后再改为：
-  #   http://bifrost-llm-gateway.default.svc.cluster.local:8080/mcp
+  #   http://bifrost-llm-gateway.default.svc.cluster.local:8080/bifrost-llm-gateway/mcp
   BIFROST_MCP_URL: ""
   STRICT_MCP_CONFIG: "true"
   # 必须与 Bifrost 中配置的 <provider>/<model> 名称完全一致！
