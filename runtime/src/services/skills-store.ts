@@ -179,8 +179,8 @@ export class CapabilitiesStore {
     const merged: Record<string, unknown> = { ...fileServers };
 
     // 若配置了 Bifrost MCP Gateway，自动注册为统一聚合 MCP Server
-    if (this.cfg.bifrostMcpUrl && !merged['bifrost-gateway']) {
-      merged['bifrost-gateway'] = {
+    if (this.cfg.bifrostMcpUrl && !merged['bifrost-llm-gateway']) {
+      merged['bifrost-llm-gateway'] = {
         type: 'http',
         url: this.cfg.bifrostMcpUrl,
         ...(this.cfg.anthropicAuthToken

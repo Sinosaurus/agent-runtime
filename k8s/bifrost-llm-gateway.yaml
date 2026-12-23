@@ -1,13 +1,13 @@
-# bifrost-gateway 单文件完整部署清单（ConfigMap + PVC + Deployment + ClusterIP Service）
+# bifrost-llm-gateway 单文件完整部署清单（ConfigMap + PVC + Deployment + ClusterIP Service）
 # 规范要求：
-#   1. 不使用 Secret，全部参数与预置 config.json 统一通过 ConfigMap 管理
-#   2. 单 Pod 单文件，不包含 Ingress
-#   3. Service 仅使用 ClusterIP，单端口 8080
+#   1. 所有资源 name 统一为 bifrost-llm-gateway（不加 -config / -data 等额外后缀）
+#   2. namespace 统一为 default
+#   3. 不使用 Secret / Ingress，Service 仅使用 ClusterIP 单端口 8080
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: bifrost-gateway-config
-  namespace: agent-platform
+  name: bifrost-llm-gateway
+  namespace: default
 data:
   APP_PORT: "8080"
   APP_HOST: "0.0.0.0"
@@ -46,8 +46,8 @@ data:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: bifrost-data
-  namespace: agent-platform
+  name: bifrost-llm-gateway
+  namespace: default
 spec:
   accessModes:
     - ReadWriteOnce
@@ -59,21 +59,21 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: bifrost-gateway
-  namespace: agent-platform
+  name: bifrost-llm-gateway
+  namespace: default
   labels:
-    app: bifrost-gateway
+    app: bifrost-llm-gateway
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: bifrost-gateway
+      app: bifrost-llm-gateway
   strategy:
     type: Recreate
   template:
     metadata:
       labels:
-        app: bifrost-gateway
+        app: bifrost-llm-gateway
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/metrics"
@@ -85,7 +85,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: bifrost-gateway
+        - name: bifrost-llm-gateway
           image: __REGISTRY__/bifrost:latest
           imagePullPolicy: IfNotPresent
           ports:
@@ -93,7 +93,7 @@ spec:
               name: http
           envFrom:
             - configMapRef:
-                name: bifrost-gateway-config
+                name: bifrost-llm-gateway
           volumeMounts:
             - name: bifrost-data
               mountPath: /app/data
@@ -127,10 +127,10 @@ spec:
       volumes:
         - name: bifrost-data
           persistentVolumeClaim:
-            claimName: bifrost-data
+            claimName: bifrost-llm-gateway
         - name: bifrost-seed-config
           configMap:
-            name: bifrost-gateway-config
+            name: bifrost-llm-gateway
             items:
               - key: config.json
                 path: config.json
@@ -138,12 +138,12 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: bifrost-gateway
-  namespace: agent-platform
+  name: bifrost-llm-gateway
+  namespace: default
 spec:
   type: ClusterIP
   selector:
-    app: bifrost-gateway
+    app: bifrost-llm-gateway
   ports:
     - name: http
       port: 8080

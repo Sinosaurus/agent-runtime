@@ -8,7 +8,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 K8S_DIR="$PKG_ROOT/k8s"
-NAMESPACE="${NAMESPACE:-agent-platform}"
+NAMESPACE="${NAMESPACE:-default}"
 
 REGISTRY=""
 DRY_RUN="false"
@@ -53,7 +53,7 @@ else
   kubectl apply -f "$RENDER_DIR"
   echo ""
   echo "== 等待核心 Deployment 就绪 =="
-  kubectl -n "$NAMESPACE" rollout status deployment/bifrost-gateway --timeout=180s
+  kubectl -n "$NAMESPACE" rollout status deployment/bifrost-llm-gateway --timeout=180s
   kubectl -n "$NAMESPACE" rollout status deployment/agent-runtime-server --timeout=180s
   echo ""
   kubectl -n "$NAMESPACE" get pods,svc

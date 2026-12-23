@@ -8,7 +8,7 @@
 
 ## 企业级配套设施与全生命周期闭环全景指南
 
-除了 `agent-runtime-server`、`bifrost-gateway` 与 `Langfuse Trace` 之外，面向企业级多租户内网生产所需的完整配套基础设施（身份与 OBO 鉴权、gVisor/Kata 执行沙箱、MinIO 制品库、vLLM/SGLang 推理参数规范、Skills GitOps、合规审计、四维可观测及评测数据飞轮）详见：
+除了 `agent-runtime-server`、`bifrost-llm-gateway` 与 `Langfuse Trace` 之外，面向企业级多租户内网生产所需的完整配套基础设施（身份与 OBO 鉴权、gVisor/Kata 执行沙箱、MinIO 制品库、vLLM/SGLang 推理参数规范、Skills GitOps、合规审计、四维可观测及评测数据飞轮）详见：
 
 * [企业级内网离线 Agent Runtime 配套基础设施与全生命周期闭环全景指南](docs/enterprise-agent-runtime-ecosystem.md)
 
@@ -30,7 +30,7 @@
    ├── /agent-runtime-server/v1/capabilities           查询当前已加载 Skills / MCP / 网关状态
    ├── /healthz /readyz /metrics                       K8s 探针 + Prometheus 监控指标
    │
-   ├──> [bifrost-gateway] (Go 单镜像 ~50MB, 内置 Web UI + PVC 持久化)
+   ├──> [bifrost-llm-gateway] (Go 单镜像 ~50MB, 内置 Web UI + PVC 持久化)
    │      ├── /anthropic/v1/messages  统一承接内网 OpenAI 兼容 & Anthropic 兼容私有模型
    │      ├── /mcp                    统一聚合内网 MCP Server（Web UI 可视化增删改）
    │      └── OTel Plugin             上报底层 LLM 原始 input/output/usage 到内网 Langfuse
@@ -64,12 +64,12 @@ agent-runtime/
 │           └── logger.ts             # JSON 结构化日志（适配 ELK / Loki / SLS）
 ├── gateway/
 │   └── bifrost-config.json           # Bifrost 初始双协议配置参考模板
-├── k8s/                              # 单 Pod 单文件，全部 ConfigMap，无 Secret / 无 Ingress，ClusterIP:8080
-│   ├── agent-runtime-server.yaml     # ConfigMap + PVC + Deployment + Service (ClusterIP:8080)
-│   └── bifrost-gateway.yaml          # ConfigMap (含预置 config.json) + PVC + Deployment + Service (ClusterIP:8080)
+├── k8s/                              # 单 Pod 单文件，namespace: default，资源名与 Pod 严格一致，无 Secret / 无 Ingress，ClusterIP:8080
+│   ├── agent-runtime-server.yaml     # ConfigMap/PVC/Deployment/Service (均命名为 agent-runtime-server)
+│   └── bifrost-llm-gateway.yaml      # ConfigMap/PVC/Deployment/Service (均命名为 bifrost-llm-gateway，含预置 config.json)
 ├── openapi/                          # 单 Pod 对应一份 openapi.json
 │   ├── agent-runtime-server.openapi.json  # 完整 OpenAPI 3.1 规范（全部 paths 带 /agent-runtime-server 前缀）
-│   └── bifrost-gateway.openapi.json       # 空 paths 占位 OpenAPI 3.1 规范
+│   └── bifrost-llm-gateway.openapi.json   # 空 paths 占位 OpenAPI 3.1 规范
 └── scripts/
     ├── build-offline-package.sh      # 联网机一键构建 linux/amd64 离线安装包
     ├── load-images.sh                # 内网校验 SHA256、导入镜像并推送至内网 Harbor
@@ -90,11 +90,11 @@ cd agent-runtime-server-k8s-amd64-v1.1.0
 
 ### 2. 修改内网配置（仅需改两个单文件）
 
-1. 编辑 `k8s/bifrost-gateway.yaml` 中的 `ConfigMap`：填入内网 `OPENAI_MODEL_API_BASE`、`OPENAI_MODEL_API_KEY` 与预置 `config.json` 模型列表。
+1. 编辑 `k8s/bifrost-llm-gateway.yaml` 中的 `ConfigMap`：填入内网 `OPENAI_MODEL_API_BASE`、`OPENAI_MODEL_API_KEY` 与预置 `config.json` 模型列表。
 2. 编辑 `k8s/agent-runtime-server.yaml` 中的 `ConfigMap`：
    * 确认 `ANTHROPIC_MODEL` / `ANTHROPIC_DEFAULT_*_MODEL` 与 Bifrost 中配置的 `<provider>/<model>` 完全一致；
    * 填入内网已部署的 `LANGFUSE_BASE_URL` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`；
-   * 排查纯对话阶段保持 `BIFROST_MCP_URL: ""`，Bifrost 配好 MCP 后再填入 `http://bifrost-gateway.agent-platform.svc.cluster.local:8080/mcp`。
+   * 排查纯对话阶段保持 `BIFROST_MCP_URL: ""`，Bifrost 配好 MCP 后再填入 `http://bifrost-llm-gateway.default.svc.cluster.local:8080/mcp`。
 3. 按需修改两个文件里的 PVC `storageClassName`。
 
 ### 3. 一键部署到 K8s

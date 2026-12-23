@@ -1,13 +1,13 @@
 # agent-runtime-server 单文件完整部署清单（ConfigMap + PVC + Deployment + ClusterIP Service）
 # 规范要求：
-#   1. 不使用 Secret，全部参数统一通过 ConfigMap 管理
-#   2. 单 Pod 单文件，不包含 Ingress
-#   3. Service 仅使用 ClusterIP，单端口 8080
+#   1. 所有资源 name 统一为 agent-runtime-server（不加 -config / -data 等额外后缀）
+#   2. namespace 统一为 default
+#   3. 不使用 Secret / Ingress，Service 仅使用 ClusterIP 单端口 8080
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: agent-runtime-server-config
-  namespace: agent-platform
+  name: agent-runtime-server
+  namespace: default
 data:
   PORT: "8080"
   MAX_CONCURRENCY: "8"
@@ -17,12 +17,12 @@ data:
   SSE_HEARTBEAT_MS: "15000"
   SHUTDOWN_GRACE_MS: "240000"
   WORKSPACE_TTL_HOURS: "24"
-  # 指向同命名空间的 Bifrost 网关（Claude Code 会自动在后面拼 /v1/messages）
-  ANTHROPIC_BASE_URL: "http://bifrost-gateway.agent-platform.svc.cluster.local:8080/anthropic"
+  # 指向同命名空间的 bifrost-llm-gateway（Claude Code 会自动在后面拼 /v1/messages）
+  ANTHROPIC_BASE_URL: "http://bifrost-llm-gateway.default.svc.cluster.local:8080/anthropic"
   # 如 Bifrost 开启了 Virtual Key 鉴权，填写真实 Virtual Key；未开启则可保留默认或留空
   ANTHROPIC_AUTH_TOKEN: "sk-bifrost-internal-CHANGEME"
   # 排查纯对话时建议先保持为空 ""；Bifrost 配好 MCP Server 后再改为：
-  #   http://bifrost-gateway.agent-platform.svc.cluster.local:8080/mcp
+  #   http://bifrost-llm-gateway.default.svc.cluster.local:8080/mcp
   BIFROST_MCP_URL: ""
   STRICT_MCP_CONFIG: "true"
   # 必须与 Bifrost 中配置的 <provider>/<model> 名称完全一致！
@@ -57,8 +57,8 @@ data:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: agent-runtime-server-data
-  namespace: agent-platform
+  name: agent-runtime-server
+  namespace: default
 spec:
   accessModes:
     - ReadWriteOnce
@@ -71,7 +71,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: agent-runtime-server
-  namespace: agent-platform
+  namespace: default
   labels:
     app: agent-runtime-server
 spec:
@@ -112,7 +112,7 @@ spec:
               drop: ["ALL"]
           envFrom:
             - configMapRef:
-                name: agent-runtime-server-config
+                name: agent-runtime-server
           volumeMounts:
             - name: shared-data
               mountPath: /data
@@ -149,10 +149,10 @@ spec:
       volumes:
         - name: shared-data
           persistentVolumeClaim:
-            claimName: agent-runtime-server-data
+            claimName: agent-runtime-server
         - name: runtime-files
           configMap:
-            name: agent-runtime-server-config
+            name: agent-runtime-server
             items:
               - key: system-prompt.md
                 path: system-prompt.md
@@ -163,7 +163,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: agent-runtime-server
-  namespace: agent-platform
+  namespace: default
 spec:
   type: ClusterIP
   selector:

@@ -77,7 +77,7 @@ export const config: AppConfig = {
   dataDir,
   workspacesDir: process.env.WORKSPACES_DIR || path.join(dataDir, 'workspaces'),
   claudeConfigDir: process.env.CLAUDE_CONFIG_DIR || path.join(dataDir, 'claude-config'),
-  anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL || 'http://bifrost-gateway:8080/anthropic',
+  anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL || 'http://bifrost-llm-gateway:8080/anthropic',
   anthropicAuthToken: process.env.ANTHROPIC_AUTH_TOKEN || 'sk-bifrost-internal',
   bifrostMcpUrl: process.env.BIFROST_MCP_URL || '',
   strictMcpConfig: (process.env.STRICT_MCP_CONFIG ?? 'true').toLowerCase() === 'true',
