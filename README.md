@@ -64,16 +64,12 @@ agent-runtime/
 │           └── logger.ts             # JSON 结构化日志（适配 ELK / Loki / SLS）
 ├── gateway/
 │   └── bifrost-config.json           # Bifrost 初始双协议配置参考模板
-├── k8s/
-│   ├── 00-namespace.yaml             # Namespace: agent-platform
-│   ├── 01-secrets.yaml               # Secret 模板（模型 Key / Langfuse Key / 可选 Redis 凭据）
-│   ├── 03-bifrost-pvc.yaml           # Bifrost 2Gi PVC（持久化 Web UI 配置）
-│   ├── 04-bifrost.yaml               # Bifrost Deployment + Service（含 Web UI、/anthropic、/mcp）
-│   ├── 05-runtime-configmap.yaml     # Runtime ConfigMap（默认单节点 REDIS_MODE=none）
-│   ├── 06-runtime-pvc.yaml           # Runtime 20Gi PVC（存放 Sessions / Workspaces / Skills）
-│   ├── 07-runtime.yaml               # Runtime Deployment（非root / 禁挂 SA Token / seccomp / 优雅停机）
-│   ├── 08-ingress.yaml               # Nginx Ingress（关闭 SSE buffering + 3600s 超时 + Bifrost UI 域名）
-│   └── 09-networkpolicy.yaml         # 可选出站 NetworkPolicy
+├── k8s/                              # 单 Pod 单文件，全部 ConfigMap，无 Secret / 无 Ingress，ClusterIP:8080
+│   ├── agent-runtime-server.yaml     # ConfigMap + PVC + Deployment + Service (ClusterIP:8080)
+│   └── bifrost-gateway.yaml          # ConfigMap (含预置 config.json) + PVC + Deployment + Service (ClusterIP:8080)
+├── openapi/                          # 单 Pod 对应一份 openapi.json
+│   ├── agent-runtime-server.openapi.json  # 完整 OpenAPI 3.1 规范（全部 paths 带 /agent-runtime-server 前缀）
+│   └── bifrost-gateway.openapi.json       # 空 paths 占位 OpenAPI 3.1 规范
 └── scripts/
     ├── build-offline-package.sh      # 联网机一键构建 linux/amd64 离线安装包
     ├── load-images.sh                # 内网校验 SHA256、导入镜像并推送至内网 Harbor
@@ -92,20 +88,22 @@ cd agent-runtime-server-k8s-amd64-v1.1.0
 ./scripts/load-images.sh --registry harbor.internal.local/ai --push
 ```
 
-### 2. 修改内网配置
+### 2. 修改内网配置（仅需改两个单文件）
 
-1. 编辑 `k8s/01-secrets.yaml`，填入内网 OpenAI/Anthropic 模型地址与密钥、内网已部署的 Langfuse 密钥。
-2. 如 Harbor 需要认证，创建 `harbor-pull-secret` 并在 `04-bifrost.yaml`、`07-runtime.yaml` 取消 `imagePullSecrets` 注释。
-3. 如内网使用企业自签 HTTPS 证书，创建 `corp-ca-bundle` ConfigMap 并在两个 Deployment 中取消 CA 挂载与 `NODE_EXTRA_CA_CERTS`/`SSL_CERT_FILE` 注释。
-4. 按需修改 `k8s/03-bifrost-pvc.yaml`、`k8s/06-runtime-pvc.yaml` 的 `storageClassName` 与 `k8s/08-ingress.yaml` 的内网域名。
+1. 编辑 `k8s/bifrost-gateway.yaml` 中的 `ConfigMap`：填入内网 `OPENAI_MODEL_API_BASE`、`OPENAI_MODEL_API_KEY` 与预置 `config.json` 模型列表。
+2. 编辑 `k8s/agent-runtime-server.yaml` 中的 `ConfigMap`：
+   * 确认 `ANTHROPIC_MODEL` / `ANTHROPIC_DEFAULT_*_MODEL` 与 Bifrost 中配置的 `<provider>/<model>` 完全一致；
+   * 填入内网已部署的 `LANGFUSE_BASE_URL` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`；
+   * 排查纯对话阶段保持 `BIFROST_MCP_URL: ""`，Bifrost 配好 MCP 后再填入 `http://bifrost-gateway.agent-platform.svc.cluster.local:8080/mcp`。
+3. 按需修改两个文件里的 PVC `storageClassName`。
 
 ### 3. 一键部署到 K8s
 
 ```bash
 ./scripts/deploy-k8s.sh --registry harbor.internal.local/ai
-# 如需启用出站隔离：
-./scripts/deploy-k8s.sh --registry harbor.internal.local/ai --with-netpol
 ```
+
+> 规范说明：不含 `Secret`、不含 `Ingress`，两个 `Service` 均为 `ClusterIP` 且仅暴露 `8080` 端口；每个 Pod 均有对应的 `openapi/<pod>.openapi.json`。
 
 ### 4. 在线界面配置模型、MCP 与 Skills（无需重新出包）
 

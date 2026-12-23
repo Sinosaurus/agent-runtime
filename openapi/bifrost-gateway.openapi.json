@@ -1,0 +1,9 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "bifrost-gateway",
+    "version": "latest",
+    "description": "Internal LLM & MCP Gateway (ClusterIP:8080). Exposes /anthropic/v1/messages, /mcp, /health, and Web UI at /."
+  },
+  "paths": {}
+}

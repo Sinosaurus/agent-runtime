@@ -1,0 +1,174 @@
+# agent-runtime-server 单文件完整部署清单（ConfigMap + PVC + Deployment + ClusterIP Service）
+# 规范要求：
+#   1. 不使用 Secret，全部参数统一通过 ConfigMap 管理
+#   2. 单 Pod 单文件，不包含 Ingress
+#   3. Service 仅使用 ClusterIP，单端口 8080
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-runtime-server-config
+  namespace: agent-platform
+data:
+  PORT: "8080"
+  MAX_CONCURRENCY: "8"
+  MAX_BODY_BYTES: "2097152"
+  DEFAULT_TIMEOUT_MS: "600000"
+  INTERACTION_TIMEOUT_MS: "300000"
+  SSE_HEARTBEAT_MS: "15000"
+  SHUTDOWN_GRACE_MS: "240000"
+  WORKSPACE_TTL_HOURS: "24"
+  # 指向同命名空间的 Bifrost 网关（Claude Code 会自动在后面拼 /v1/messages）
+  ANTHROPIC_BASE_URL: "http://bifrost-gateway.agent-platform.svc.cluster.local:8080/anthropic"
+  # 如 Bifrost 开启了 Virtual Key 鉴权，填写真实 Virtual Key；未开启则可保留默认或留空
+  ANTHROPIC_AUTH_TOKEN: "sk-bifrost-internal-CHANGEME"
+  # 排查纯对话时建议先保持为空 ""；Bifrost 配好 MCP Server 后再改为：
+  #   http://bifrost-gateway.agent-platform.svc.cluster.local:8080/mcp
+  BIFROST_MCP_URL: ""
+  STRICT_MCP_CONFIG: "true"
+  # 必须与 Bifrost 中配置的 <provider>/<model> 名称完全一致！
+  ANTHROPIC_MODEL: "openai/Qwen3-Coder-32B"
+  ANTHROPIC_DEFAULT_OPUS_MODEL: "openai/Qwen3-Coder-32B"
+  ANTHROPIC_DEFAULT_SONNET_MODEL: "openai/Qwen3-Coder-32B"
+  ANTHROPIC_DEFAULT_HAIKU_MODEL: "openai/Qwen3-Coder-32B"
+  DEFAULT_MAX_TURNS: "20"
+  # 对外调用 agent-runtime-server 的 API Key（逗号分隔多个；留空则由上层统一网关鉴权）
+  RUNTIME_API_KEYS: ""
+  # Redis 配置：单节点默认 none（纯内存）；扩多副本接企业集群 Redis 时改为 cluster 并填写 REDIS_NODES
+  REDIS_MODE: "none"
+  REDIS_NODES: ""
+  REDIS_USERNAME: ""
+  REDIS_PASSWORD: ""
+  REDIS_TLS: "false"
+  REDIS_SENTINEL_NAME: ""
+  # 内网已部署的 Langfuse 配置（无 Secret，直接在此填写）
+  LANGFUSE_ENABLED: "true"
+  LANGFUSE_BASE_URL: "http://langfuse-web.observability.svc.cluster.local:3000"
+  LANGFUSE_PUBLIC_KEY: "pk-lf-CHANGEME"
+  LANGFUSE_SECRET_KEY: "sk-lf-CHANGEME"
+  LLM_OBS_MAX_PAYLOAD_CHARS: "100000"
+  # 默认系统提示词（也可通过 PUT /agent-runtime-server/v1/config/system-prompt 在线热修改）
+  system-prompt.md: |
+    你是一个运行在企业内网环境中的工程 Agent。
+    请严格遵守最小权限原则，在执行修改或高风险操作前清晰说明意图。
+  # 额外静态 MCP Server 配置（按文件 mtime 自动热重载）
+  mcp-servers.json: |
+    {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agent-runtime-server-data
+  namespace: agent-platform
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName: standard
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-runtime-server
+  namespace: agent-platform
+  labels:
+    app: agent-runtime-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-runtime-server
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: agent-runtime-server
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 300
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent-runtime-server
+          image: __REGISTRY__/agent-runtime-server:1.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - configMapRef:
+                name: agent-runtime-server-config
+          volumeMounts:
+            - name: shared-data
+              mountPath: /data
+            - name: runtime-files
+              mountPath: /etc/agent-runtime/system-prompt.md
+              subPath: system-prompt.md
+              readOnly: true
+            - name: runtime-files
+              mountPath: /etc/agent-runtime/mcp-servers.json
+              subPath: mcp-servers.json
+              readOnly: true
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "1Gi"
+              ephemeral-storage: "1Gi"
+            limits:
+              cpu: "4000m"
+              memory: "4Gi"
+              ephemeral-storage: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+      volumes:
+        - name: shared-data
+          persistentVolumeClaim:
+            claimName: agent-runtime-server-data
+        - name: runtime-files
+          configMap:
+            name: agent-runtime-server-config
+            items:
+              - key: system-prompt.md
+                path: system-prompt.md
+              - key: mcp-servers.json
+                path: mcp-servers.json
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-runtime-server
+  namespace: agent-platform
+spec:
+  type: ClusterIP
+  selector:
+    app: agent-runtime-server
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

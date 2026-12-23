@@ -22,6 +22,7 @@ export interface AppConfig {
   bifrostMcpUrl: string;
   strictMcpConfig: boolean;
   defaultModel: string;
+  defaultOpusModel: string;
   defaultSonnetModel: string;
   defaultHaikuModel: string;
   defaultMaxTurns: number;
@@ -80,9 +81,10 @@ export const config: AppConfig = {
   anthropicAuthToken: process.env.ANTHROPIC_AUTH_TOKEN || 'sk-bifrost-internal',
   bifrostMcpUrl: process.env.BIFROST_MCP_URL || '',
   strictMcpConfig: (process.env.STRICT_MCP_CONFIG ?? 'true').toLowerCase() === 'true',
-  defaultModel: process.env.ANTHROPIC_MODEL || 'openai/qwen3-coder',
-  defaultSonnetModel: process.env.ANTHROPIC_DEFAULT_SONNET_MODEL || process.env.ANTHROPIC_MODEL || 'qwen3-coder',
-  defaultHaikuModel: process.env.ANTHROPIC_DEFAULT_HAIKU_MODEL || process.env.ANTHROPIC_MODEL || 'qwen3-coder',
+  defaultModel: process.env.ANTHROPIC_MODEL || 'openai/Qwen3-Coder-32B',
+  defaultOpusModel: process.env.ANTHROPIC_DEFAULT_OPUS_MODEL || process.env.ANTHROPIC_MODEL || 'openai/Qwen3-Coder-32B',
+  defaultSonnetModel: process.env.ANTHROPIC_DEFAULT_SONNET_MODEL || process.env.ANTHROPIC_MODEL || 'openai/Qwen3-Coder-32B',
+  defaultHaikuModel: process.env.ANTHROPIC_DEFAULT_HAIKU_MODEL || process.env.ANTHROPIC_MODEL || 'openai/Qwen3-Coder-32B',
   defaultMaxTurns: Number(process.env.DEFAULT_MAX_TURNS || 20),
   redisMode: parseRedisMode(process.env.REDIS_MODE, redisUrl),
   redisUrl,
@@ -123,8 +125,10 @@ export function buildSafeSubprocessEnv(options: {
     ANTHROPIC_BASE_URL: config.anthropicBaseUrl,
     ANTHROPIC_AUTH_TOKEN: config.anthropicAuthToken,
     ANTHROPIC_MODEL: options.model || config.defaultModel,
+    ANTHROPIC_DEFAULT_OPUS_MODEL: options.model || config.defaultOpusModel,
     ANTHROPIC_DEFAULT_SONNET_MODEL: options.model || config.defaultSonnetModel,
     ANTHROPIC_DEFAULT_HAIKU_MODEL: config.defaultHaikuModel,
+    CLAUDE_CODE_SUBAGENT_MODEL: config.defaultHaikuModel,
     // 离线内网必加：禁止任何外网遥测、自动更新与错误上报
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     DISABLE_AUTOUPDATER: '1',

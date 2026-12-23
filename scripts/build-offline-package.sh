@@ -66,6 +66,10 @@ cp "$ROOT_DIR/gateway/bifrost-config.json" "$STAGE_DIR/gateway/"
 cp "$ROOT_DIR/scripts/load-images.sh" "$ROOT_DIR/scripts/deploy-k8s.sh" "$STAGE_DIR/scripts/"
 chmod +x "$STAGE_DIR/scripts/"*.sh
 cp "$ROOT_DIR/README.md" "$STAGE_DIR/"
+if [[ -d "$ROOT_DIR/openapi" ]]; then
+  mkdir -p "$STAGE_DIR/openapi"
+  cp "$ROOT_DIR"/openapi/*.json "$STAGE_DIR/openapi/"
+fi
 if [[ -f "$ROOT_DIR/openapi.json" ]]; then
   cp "$ROOT_DIR/openapi.json" "$STAGE_DIR/"
 fi
