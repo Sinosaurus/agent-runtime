@@ -17,14 +17,20 @@ data:
   # 1. 内网 OpenAI 兼容模型地址与密钥（vLLM / SGLang / Ollama 等）
   OPENAI_MODEL_API_BASE: "http://vllm-internal.ai-infra.svc.cluster.local:8000/v1"
   OPENAI_MODEL_API_KEY: "sk-vllm-CHANGEME"
-  # 2. 内网 Anthropic 兼容模型地址与密钥（如仅使用 OpenAI 兼容模型，留空即可）
+  # 2. 内网 Anthropic 兼容模型地址与密钥（如仅使用 OpenAI 兼容模型，在下方 providers 里不配 anthropic 即可）
   ANTHROPIC_MODEL_API_BASE: ""
   ANTHROPIC_MODEL_API_KEY: ""
-  # 预置 Bifrost 配置文件（首次启动且 PVC 为空时自动拷贝至 /app/data/config.json）
-  # 说明：若各环境只需预置 OpenAI 兼容模型，可直接使用下方模板；如有调整可修改此处后清理旧 PVC 的 config.db 重启生效
+  # 预置 Bifrost 配置文件（严格遵循 https://www.getbifrost.ai/schema）：
+  # - source_of_truth: "config.json" -> 每次启动都会以本配置为准同步进 SQLite（改 ConfigMap 重启即生效，无需学 UI）
+  # - disable_onboarding: true       -> 自动隐藏首次向导
+  # - 直接以 subPath 挂载到 /app/data/config.json，兼容已导入内网的旧版 bifrost:latest 镜像
   config.json: |
     {
+      "$schema": "https://www.getbifrost.ai/schema",
+      "source_of_truth": "config.json",
+      "disable_onboarding": true,
       "server": {
+        "read_buffer_size": 65536,
         "base_path": "/bifrost-llm-gateway"
       },
       "framework": {
@@ -41,9 +47,20 @@ data:
       },
       "providers": {
         "openai": {
-          "api_key": "env.OPENAI_MODEL_API_KEY",
-          "base_url": "env.OPENAI_MODEL_API_BASE",
-          "models": ["Qwen3-Coder-32B", "Qwen3-8B"]
+          "keys": [
+            {
+              "name": "internal-openai",
+              "value": "env.OPENAI_MODEL_API_KEY",
+              "models": ["*"],
+              "weight": 1.0,
+              "enabled": true
+            }
+          ],
+          "network_config": {
+            "base_url": "env.OPENAI_MODEL_API_BASE",
+            "default_request_timeout_in_seconds": 600,
+            "max_retries": 2
+          }
         }
       }
     }
@@ -103,7 +120,7 @@ spec:
             - name: bifrost-data
               mountPath: /app/data
             - name: bifrost-seed-config
-              mountPath: /etc/bifrost/config.json
+              mountPath: /app/data/config.json
               subPath: config.json
               readOnly: true
           resources:

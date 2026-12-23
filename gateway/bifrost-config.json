@@ -1,4 +1,11 @@
 {
+  "$schema": "https://www.getbifrost.ai/schema",
+  "source_of_truth": "config.json",
+  "disable_onboarding": true,
+  "server": {
+    "read_buffer_size": 65536,
+    "base_path": "/bifrost-llm-gateway"
+  },
   "framework": {
     "pricing": {
       "pricing_url": "file:///opt/bifrost/pricing.json",
