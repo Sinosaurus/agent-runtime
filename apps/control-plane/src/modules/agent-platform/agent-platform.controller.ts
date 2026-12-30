@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -14,7 +15,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthenticatedUser } from '@nova-cbb/platform-http';
 import type { Request, Response } from 'express';
-import { AgentRuntimeClient } from './clients/agent-runtime.client';
+import { AgentRuntimeClient, type RuntimeActorContext } from './clients/agent-runtime.client';
 import { BifrostClient } from './clients/bifrost.client';
 import { McpDefaultsStore, type McpDefaultsConfig } from './clients/mcp-defaults.store';
 import { McpHubClient } from './clients/mcp-hub.client';
@@ -23,6 +24,24 @@ import { TraceStoreService } from './clients/trace-store.service';
 
 const isAdminUser = (user: AuthenticatedUser): boolean =>
   user.roles.some((r) => r.toLowerCase() === 'admin');
+
+const toActorContext = (user: AuthenticatedUser): RuntimeActorContext => ({
+  userId: user.id,
+  roles: user.roles,
+  tenantId: user.tenantId ?? 'default',
+});
+
+const parsePositiveInt = (
+  raw: string | undefined,
+  fallback?: number,
+  max?: number,
+): number | undefined => {
+  if (raw === undefined || raw === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  const truncated = Math.trunc(parsed);
+  return max !== undefined ? Math.min(truncated, max) : truncated;
+};
 
 @ApiTags('Agent Platform Control Plane')
 @Controller('platform')
@@ -96,7 +115,10 @@ export class AgentPlatformController {
   @Roles('admin')
   @Put('skills/:name')
   @ApiOperation({ summary: '创建或热更新 SKILL.md（仅管理员）' })
-  upsertSkill(@Param('name') name: string, @Body() body: { content: string }) {
+  upsertSkill(@Param('name') name: string, @Body() body: { content?: unknown }) {
+    if (typeof body?.content !== 'string' || !body.content.trim()) {
+      throw new BadRequestException('Skill content must be a non-empty string.');
+    }
     return this.agentRuntime.upsertSkill(name, body.content);
   }
 
@@ -112,27 +134,35 @@ export class AgentPlatformController {
   @Post('sessions')
   @ApiOperation({ summary: '创建与指定智能体绑定的隔离会话' })
   createSession(@CurrentUser() user: AuthenticatedUser, @Body() body: Record<string, unknown>) {
-    return this.agentRuntime.createSession({
-      ...body,
-      userId: user.id,
-      tenantId: user.tenantId ?? 'default',
-    });
+    const actor = toActorContext(user);
+    return this.agentRuntime.createSession(
+      {
+        ...body,
+        userId: user.id,
+        tenantId: user.tenantId ?? 'default',
+      },
+      actor,
+    );
   }
 
   @Delete('sessions/:sessionId')
-  @ApiOperation({ summary: '删除会话' })
-  deleteSession(@Param('sessionId') sessionId: string) {
-    return this.agentRuntime.deleteSession(sessionId);
+  @ApiOperation({ summary: '删除会话（校验会话归属，仅本人或管理员可删）' })
+  deleteSession(@CurrentUser() user: AuthenticatedUser, @Param('sessionId') sessionId: string) {
+    return this.agentRuntime.deleteSession(sessionId, toActorContext(user));
   }
 
   @Post('sessions/:sessionId/interactions/:interactionId')
-  @ApiOperation({ summary: '提交高危工具 HITL 审批或澄清回答' })
+  @ApiOperation({ summary: '提交高危工具 HITL 审批或澄清回答（校验会话归属）' })
   submitInteraction(
+    @CurrentUser() user: AuthenticatedUser,
     @Param('sessionId') sessionId: string,
     @Param('interactionId') interactionId: string,
     @Body() body: Record<string, unknown>,
   ) {
-    return this.agentRuntime.submitInteraction(sessionId, interactionId, body);
+    if (body?.decision !== 'allow' && body?.decision !== 'deny') {
+      throw new BadRequestException('decision must be "allow" or "deny".');
+    }
+    return this.agentRuntime.submitInteraction(sessionId, interactionId, body, toActorContext(user));
   }
 
   @Post('chat/stream')
@@ -154,7 +184,7 @@ export class AgentPlatformController {
         tenantId: user.tenantId ?? 'default',
       },
     };
-    await this.agentRuntime.proxyAgUiStream(payload, res);
+    await this.agentRuntime.proxyAgUiStream(payload, res, toActorContext(user));
   }
 
   // ==================== MCPHub Headless Management ====================
@@ -371,8 +401,8 @@ export class AgentPlatformController {
       search,
       from,
       to,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : 20,
+      page: parsePositiveInt(page, 1),
+      limit: parsePositiveInt(limit, 20, 100),
     });
   }
 

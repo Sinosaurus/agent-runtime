@@ -147,6 +147,12 @@ function isDatabaseNotExistError(err: unknown): boolean {
   return code === '3D000' || /database ".*" does not exist/i.test(msg);
 }
 
+function buildSslConfig(ssl: boolean): { rejectUnauthorized: boolean } | undefined {
+  if (!ssl) return undefined;
+  const rejectUnauthorized = process.env.TRACE_DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false';
+  return { rejectUnauthorized };
+}
+
 /**
  * 若目标数据库（例如 agent_trace）尚未创建，自动连 postgres 维护库执行 CREATE DATABASE。
  */
@@ -160,7 +166,7 @@ async function tryAutoCreateDatabase(connectionString: string, ssl: boolean): Pr
     parsed.pathname = '/postgres';
     const adminPool = new Pool({
       connectionString: parsed.toString(),
-      ssl: ssl ? { rejectUnauthorized: false } : undefined,
+      ssl: buildSslConfig(ssl),
       max: 1,
       connectionTimeoutMillis: 4_000,
     });
@@ -206,7 +212,7 @@ export class TraceStoreService implements OnModuleDestroy {
     this.activeSsl = traceDatabaseSsl;
     this.pool = new Pool({
       connectionString: traceDatabaseUrl,
-      ssl: traceDatabaseSsl ? { rejectUnauthorized: false } : undefined,
+      ssl: buildSslConfig(traceDatabaseSsl),
       max: 10,
       connectionTimeoutMillis: 4_000,
       idleTimeoutMillis: 30_000,
@@ -265,8 +271,10 @@ export class TraceStoreService implements OnModuleDestroy {
   }
 
   async listTraces(params: ListTracesParams) {
-    const page = Math.max(1, params.page ?? 1);
-    const limit = Math.min(100, Math.max(1, params.limit ?? 20));
+    const page = Number.isFinite(params.page) ? Math.max(1, Math.trunc(params.page!)) : 1;
+    const limit = Number.isFinite(params.limit)
+      ? Math.min(100, Math.max(1, Math.trunc(params.limit!)))
+      : 20;
     const pool = this.getPool();
 
     const emptySummary = {
@@ -323,7 +331,7 @@ export class TraceStoreService implements OnModuleDestroy {
         values.push(`%${params.search.trim()}%`);
         const p = `$${values.length}`;
         conditions.push(
-          `(t.name ILIKE ${p} OR t.trace_id ILIKE ${p} OR COALESCE(t.session_id, '') ILIKE ${p} OR COALESCE(t.input::text, '') ILIKE ${p})`,
+          `(t.name ILIKE ${p} OR t.trace_id ILIKE ${p} OR COALESCE(t.session_id, '') ILIKE ${p} OR COALESCE(t.agent_id, '') ILIKE ${p} OR COALESCE(t.status_message, '') ILIKE ${p})`,
         );
       }
       if (params.from?.trim()) {
@@ -365,8 +373,7 @@ export class TraceStoreService implements OnModuleDestroy {
             t.num_turns,
             t.start_time,
             t.end_time,
-            t.latency_ms,
-            (SELECT COUNT(*)::int FROM agent_observations o WHERE o.trace_id = t.trace_id) AS observation_count
+            t.latency_ms
           FROM agent_traces t
           ${whereClause}
           ORDER BY t.start_time DESC
@@ -385,6 +392,22 @@ export class TraceStoreService implements OnModuleDestroy {
           values,
         ),
       ]);
+
+      // 单次批量聚合本页 Trace 的 Observation 计数，替代逐行相关子查询
+      const pageTraceIds = rowsRes.rows.map((r) => String(r.trace_id));
+      const obsCountMap = new Map<string, number>();
+      if (pageTraceIds.length > 0) {
+        const obsCountRes = await pool.query(
+          `SELECT trace_id, COUNT(*)::int AS cnt
+           FROM agent_observations
+           WHERE trace_id = ANY($1::text[])
+           GROUP BY trace_id`,
+          [pageTraceIds],
+        );
+        for (const r of obsCountRes.rows) {
+          obsCountMap.set(String(r.trace_id), Number(r.cnt ?? 0));
+        }
+      }
 
       const agg = aggRes.rows[0] ?? {};
       const totalItems = Number(agg.total_traces ?? 0);
@@ -420,7 +443,7 @@ export class TraceStoreService implements OnModuleDestroy {
               : null,
           numTurns:
             row.num_turns !== null && row.num_turns !== undefined ? Number(row.num_turns) : null,
-          observationCount: Number(row.observation_count ?? 0),
+          observationCount: obsCountMap.get(String(row.trace_id)) ?? 0,
           latencyMs,
           latency: latencyMs !== null ? latencyMs / 1000 : null,
           timestamp: toIsoString(row.start_time),

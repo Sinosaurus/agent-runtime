@@ -1,5 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { bodyLimit } from 'hono/body-limit';
 import { config } from './config.js';
 import {
   AgentDetailSchema,
@@ -67,22 +68,54 @@ function extractTextFromAgUiContent(content: unknown): string {
 
 export const API_PREFIX = '/agent-runtime-server';
 
+function safeEqualKey(provided: string, expected: string): boolean {
+  const a = createHash('sha256').update(provided).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
+function isAdminActor(rolesHeader?: string): boolean {
+  if (!rolesHeader) return false;
+  return rolesHeader
+    .split(',')
+    .some((role) => role.trim().toLowerCase() === 'admin');
+}
+
+function canAccessSession(
+  sessionUserId: string | undefined,
+  actorUserId: string | undefined,
+  actorRolesHeader: string | undefined,
+): boolean {
+  if (!sessionUserId || !actorUserId) return true;
+  if (isAdminActor(actorRolesHeader)) return true;
+  return sessionUserId === actorUserId;
+}
+
 export function createApp(deps: AppDeps): OpenAPIHono {
   const app = new OpenAPIHono();
 
-  // 全局 Request-ID 透传 + 结构化访问日志 + 请求体大小限制
+  if (config.apiKeys.length === 0) {
+    logJson('warn', 'API_KEYS is empty; /v1 endpoints are running without API key auth');
+  }
+
+  // 全局请求体大小限制（兼容 Content-Length 与 Transfer-Encoding: chunked）
+  app.use(
+    '*',
+    bodyLimit({
+      maxSize: config.maxBodyBytes,
+      onError: (c) =>
+        c.json(
+          { error: `Request payload exceeds limit (${config.maxBodyBytes} bytes)`, code: 'PAYLOAD_TOO_LARGE' },
+          413,
+        ),
+    }),
+  );
+
+  // 全局 Request-ID 透传 + 结构化访问日志
   app.use('*', async (c, next) => {
     const startedAt = Date.now();
     const requestId = c.req.header('x-request-id') || randomUUID();
     c.header('X-Request-Id', requestId);
-
-    const contentLength = Number(c.req.header('content-length') || 0);
-    if (contentLength > config.maxBodyBytes) {
-      return c.json(
-        { error: `Request payload exceeds limit (${config.maxBodyBytes} bytes)`, code: 'PAYLOAD_TOO_LARGE' },
-        413,
-      );
-    }
 
     await next();
 
@@ -129,7 +162,10 @@ export function createApp(deps: AppDeps): OpenAPIHono {
       : '';
     const headerKey = c.req.header('x-api-key') || '';
     const provided = bearerToken || headerKey;
-    if (!provided || !config.apiKeys.includes(provided)) {
+    const matched = provided
+      ? config.apiKeys.some((key) => safeEqualKey(provided, key))
+      : false;
+    if (!matched) {
       return c.json({ error: 'Unauthorized', code: 'UNAUTHORIZED' }, 401);
     }
     return next();
@@ -214,56 +250,68 @@ export function createApp(deps: AppDeps): OpenAPIHono {
       );
     }
 
-    const requestId = c.req.header('x-request-id') || randomUUID();
-    const body = c.req.valid('json');
-    const userId = body.userId || c.req.header('x-user-id');
-    const tenantId = body.tenantId || c.req.header('x-tenant-id');
+    let streamCreated = false;
+    try {
+      const requestId = c.req.header('x-request-id') || randomUUID();
+      const body = c.req.valid('json');
+      const userId = body.userId || c.req.header('x-user-id');
+      const tenantId = body.tenantId || c.req.header('x-tenant-id');
+      const rolesHeader = c.req.header('x-user-roles');
 
-    const agentProfile = body.agentId
-      ? await deps.agentsStore.getAgentRuntimeProfile(body.agentId)
-      : null;
-    if (body.agentId && !agentProfile) {
-      deps.concurrency.release('failed');
-      return c.json({ error: `Agent not found: ${body.agentId}`, code: 'AGENT_NOT_FOUND' }, 404) as never;
-    }
+      const agentProfile = body.agentId
+        ? await deps.agentsStore.getAgentRuntimeProfile(body.agentId)
+        : null;
+      if (body.agentId && !agentProfile) {
+        deps.concurrency.release('failed');
+        return c.json({ error: `Agent not found: ${body.agentId}`, code: 'AGENT_NOT_FOUND' }, 404) as never;
+      }
 
-    let session = body.sessionId ? await deps.sessionStore.get(body.sessionId) : null;
-    if (!session) {
-      session = await deps.sessionStore.create({
-        sessionId: body.sessionId,
-        agentId: body.agentId,
+      let session = body.sessionId ? await deps.sessionStore.get(body.sessionId) : null;
+      if (session && !canAccessSession(session.userId, userId, rolesHeader)) {
+        deps.concurrency.release('failed');
+        return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+      }
+      if (!session) {
+        session = await deps.sessionStore.create({
+          sessionId: body.sessionId,
+          agentId: body.agentId,
+          mode: 'autonomous',
+          model: body.model || agentProfile?.model,
+          userId,
+          tenantId,
+          systemPrompt: body.systemPrompt,
+          allowedTools: body.allowedTools,
+          skills: body.skills,
+          mcpServers: body.mcpServers,
+        });
+      }
+
+      const { stream, traceId, runId } = deps.executor.createAgUiStream({
+        session,
+        agentProfile,
+        prompt: body.prompt,
         mode: 'autonomous',
-        model: body.model || agentProfile?.model,
+        model: body.model,
         userId,
         tenantId,
         systemPrompt: body.systemPrompt,
         allowedTools: body.allowedTools,
         skills: body.skills,
         mcpServers: body.mcpServers,
+        maxTurns: body.maxTurns,
+        timeoutMs: body.timeoutMs,
+        requestSignal: c.req.raw.signal,
       });
+      streamCreated = true;
+
+      return new Response(stream, {
+        status: 200,
+        headers: buildSseHeaders({ requestId, traceId, runId }),
+      }) as never;
+    } catch (err) {
+      if (!streamCreated) deps.concurrency.release('failed');
+      throw err;
     }
-
-    const { stream, traceId, runId } = deps.executor.createAgUiStream({
-      session,
-      agentProfile,
-      prompt: body.prompt,
-      mode: 'autonomous',
-      model: body.model,
-      userId,
-      tenantId,
-      systemPrompt: body.systemPrompt,
-      allowedTools: body.allowedTools,
-      skills: body.skills,
-      mcpServers: body.mcpServers,
-      maxTurns: body.maxTurns,
-      timeoutMs: body.timeoutMs,
-      requestSignal: c.req.raw.signal,
-    });
-
-    return new Response(stream, {
-      status: 200,
-      headers: buildSseHeaders({ requestId, traceId, runId }),
-    }) as never;
   });
 
   // --- 2. 会话管理（给前端多轮对话 + 审批/澄清）---
@@ -367,6 +415,9 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     if (!session) {
       return c.json({ error: 'Session not found', code: 'SESSION_NOT_FOUND' }, 404);
     }
+    if (!canAccessSession(session.userId, c.req.header('x-user-id'), c.req.header('x-user-roles'))) {
+      return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+    }
     return c.json(
       {
         sessionId: session.sessionId,
@@ -407,6 +458,10 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   app.openapi(deleteSessionRoute, async (c) => {
     const { sessionId } = c.req.valid('param');
+    const existing = await deps.sessionStore.get(sessionId);
+    if (existing && !canAccessSession(existing.userId, c.req.header('x-user-id'), c.req.header('x-user-roles'))) {
+      return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+    }
     const deleted = await deps.sessionStore.delete(sessionId);
     return c.json({ deleted, sessionId }, 200);
   });
@@ -467,6 +522,9 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     if (!session) {
       return c.json({ error: 'Session not found', code: 'SESSION_NOT_FOUND' }, 404);
     }
+    if (!canAccessSession(session.userId, c.req.header('x-user-id'), c.req.header('x-user-roles'))) {
+      return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+    }
 
     if (!deps.concurrency.tryAcquire()) {
       return c.json(
@@ -475,31 +533,38 @@ export function createApp(deps: AppDeps): OpenAPIHono {
       );
     }
 
-    const requestId = c.req.header('x-request-id') || randomUUID();
-    const body = c.req.valid('json');
-    const agentProfile = session.agentId
-      ? await deps.agentsStore.getAgentRuntimeProfile(session.agentId)
-      : null;
-    const { stream, traceId, runId } = deps.executor.createAgUiStream({
-      session,
-      agentProfile,
-      prompt: body.prompt,
-      mode: session.mode,
-      model: body.model,
-      userId: session.userId || c.req.header('x-user-id'),
-      tenantId: session.tenantId || c.req.header('x-tenant-id'),
-      maxTurns: body.maxTurns,
-      timeoutMs: body.timeoutMs,
-      autoApproveTools: body.autoApproveTools,
-      skills: body.skills,
-      mcpServers: body.mcpServers,
-      requestSignal: c.req.raw.signal,
-    });
+    let streamCreated = false;
+    try {
+      const requestId = c.req.header('x-request-id') || randomUUID();
+      const body = c.req.valid('json');
+      const agentProfile = session.agentId
+        ? await deps.agentsStore.getAgentRuntimeProfile(session.agentId)
+        : null;
+      const { stream, traceId, runId } = deps.executor.createAgUiStream({
+        session,
+        agentProfile,
+        prompt: body.prompt,
+        mode: session.mode,
+        model: body.model,
+        userId: session.userId || c.req.header('x-user-id'),
+        tenantId: session.tenantId || c.req.header('x-tenant-id'),
+        maxTurns: body.maxTurns,
+        timeoutMs: body.timeoutMs,
+        autoApproveTools: body.autoApproveTools,
+        skills: body.skills,
+        mcpServers: body.mcpServers,
+        requestSignal: c.req.raw.signal,
+      });
+      streamCreated = true;
 
-    return new Response(stream, {
-      status: 200,
-      headers: buildSseHeaders({ requestId, traceId, runId }),
-    }) as never;
+      return new Response(stream, {
+        status: 200,
+        headers: buildSseHeaders({ requestId, traceId, runId }),
+      }) as never;
+    } catch (err) {
+      if (!streamCreated) deps.concurrency.release('failed');
+      throw err;
+    }
   });
 
   // --- 4. 前端提交工具审批 / 澄清回答（单节点内存 / 多节点企业集群 Redis Pub/Sub）---
@@ -545,6 +610,10 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   app.openapi(submitInteractionRoute, async (c) => {
     const { sessionId, interactionId } = c.req.valid('param');
+    const session = await deps.sessionStore.get(sessionId);
+    if (session && !canAccessSession(session.userId, c.req.header('x-user-id'), c.req.header('x-user-roles'))) {
+      return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+    }
     const body = c.req.valid('json');
     const result = await deps.interactionHub.submitDecision(interactionId, sessionId, {
       decision: body.decision,
@@ -636,52 +705,65 @@ export function createApp(deps: AppDeps): OpenAPIHono {
       );
     }
 
-    const requestId = c.req.header('x-request-id') || randomUUID();
-    const props = body.forwardedProps || {};
-    const agentProfile = props.agentId
-      ? await deps.agentsStore.getAgentRuntimeProfile(props.agentId)
-      : null;
-    if (props.agentId && !agentProfile) {
-      deps.concurrency.release('failed');
-      return c.json({ error: `Agent not found: ${props.agentId}`, code: 'AGENT_NOT_FOUND' }, 404) as never;
-    }
-    const mode = props.mode || agentProfile?.mode || 'interactive';
-    let session = await deps.sessionStore.get(body.threadId);
-    if (!session) {
-      session = await deps.sessionStore.create({
-        sessionId: body.threadId,
-        agentId: props.agentId,
+    let streamCreated = false;
+    try {
+      const requestId = c.req.header('x-request-id') || randomUUID();
+      const props = body.forwardedProps || {};
+      const actorUserId = props.userId || c.req.header('x-user-id');
+      const rolesHeader = c.req.header('x-user-roles');
+      const agentProfile = props.agentId
+        ? await deps.agentsStore.getAgentRuntimeProfile(props.agentId)
+        : null;
+      if (props.agentId && !agentProfile) {
+        deps.concurrency.release('failed');
+        return c.json({ error: `Agent not found: ${props.agentId}`, code: 'AGENT_NOT_FOUND' }, 404) as never;
+      }
+      const mode = props.mode || agentProfile?.mode || 'interactive';
+      let session = await deps.sessionStore.get(body.threadId);
+      if (session && !canAccessSession(session.userId, actorUserId, rolesHeader)) {
+        deps.concurrency.release('failed');
+        return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+      }
+      if (!session) {
+        session = await deps.sessionStore.create({
+          sessionId: body.threadId,
+          agentId: props.agentId,
+          mode,
+          model: props.model || agentProfile?.model,
+          userId: actorUserId,
+          tenantId: props.tenantId || c.req.header('x-tenant-id'),
+          allowedTools: props.allowedTools,
+          skills: props.skills,
+          mcpServers: props.mcpServers,
+        });
+      }
+
+      const { stream, traceId, runId } = deps.executor.createAgUiStream({
+        session,
+        agentProfile,
+        prompt,
+        runId: body.runId,
         mode,
-        model: props.model || agentProfile?.model,
-        userId: props.userId || c.req.header('x-user-id'),
-        tenantId: props.tenantId || c.req.header('x-tenant-id'),
+        model: props.model,
+        userId: actorUserId || session.userId,
+        tenantId: props.tenantId || session.tenantId,
+        maxTurns: props.maxTurns,
         allowedTools: props.allowedTools,
+        autoApproveTools: props.autoApproveTools,
         skills: props.skills,
         mcpServers: props.mcpServers,
+        requestSignal: c.req.raw.signal,
       });
+      streamCreated = true;
+
+      return new Response(stream, {
+        status: 200,
+        headers: buildSseHeaders({ requestId, traceId, runId }),
+      }) as never;
+    } catch (err) {
+      if (!streamCreated) deps.concurrency.release('failed');
+      throw err;
     }
-
-    const { stream, traceId, runId } = deps.executor.createAgUiStream({
-      session,
-      agentProfile,
-      prompt,
-      runId: body.runId,
-      mode,
-      model: props.model,
-      userId: props.userId || session.userId,
-      tenantId: props.tenantId || session.tenantId,
-      maxTurns: props.maxTurns,
-      allowedTools: props.allowedTools,
-      autoApproveTools: props.autoApproveTools,
-      skills: props.skills,
-      mcpServers: props.mcpServers,
-      requestSignal: c.req.raw.signal,
-    });
-
-    return new Response(stream, {
-      status: 200,
-      headers: buildSseHeaders({ requestId, traceId, runId }),
-    }) as never;
   });
 
   // --- 6. Skills / SystemPrompt / Capabilities 在线热管理接口（落 PVC，免重打镜像）---

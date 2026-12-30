@@ -127,15 +127,8 @@ export async function streamAgUiChat(
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() ?? '';
-
-    for (const line of lines) {
+  const flushLines = (rawLines: string[]) => {
+    for (const line of rawLines) {
       const trimmed = line.trim();
       if (!trimmed || !trimmed.startsWith('data:')) continue;
       const dataStr = trimmed.slice(5).trim();
@@ -146,5 +139,21 @@ export async function streamAgUiChat(
         // 忽略非 JSON 心跳帧
       }
     }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      buffer += decoder.decode();
+      if (buffer.trim()) {
+        flushLines(buffer.split(/\r?\n/));
+      }
+      break;
+    }
+    buffer += decoder.decode(value, { stream: true });
+
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() ?? '';
+    flushLines(lines);
   }
 }

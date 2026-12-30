@@ -119,14 +119,34 @@ cmdb-mcp/
 | `user_config.<key>.default` | 可选 | 表单预填默认值，部署时可直接沿用或修改 |
 | `${__dirname}` / `${user_config.xxx}` | 内置变量 | 部署时分别自动替换为 MCPHub 实际解压目录与用户在表单中填写的值 |
 
-### 4. 打包命令（进入项目目录内部执行）
+### 4. 打包方式（两种任选，无需强依赖外部 CLI）
+
+`.mcpb` 本质是标准 ZIP 包，**纯离线环境直接用系统 `zip` 即可**；如果开发机或 CI 可访问 npm / 内网私有源，也可用官方 CLI `@anthropic-ai/mcpb`（旧名 `@anthropic-ai/dxt`），它会自动校验 `manifest.json` 并剔除 `.git`、`.env*`、`*.log`、`*.map` 等冗余文件。
+
+**方式 A：纯离线无 CLI（系统 `zip`，进入项目目录内部执行）**
 ```bash
 # 1. 仅安装生产依赖
 npm ci --omit=dev
 
 # 2. 在目录内打包，确保 manifest.json 在压缩包根路径
-zip -r ../cmdb-mcp.mcpb manifest.json package.json server/ node_modules/
+zip -r ../cmdb-mcp.mcpb manifest.json package.json server/ node_modules/ \
+  -x "*.map" "*.log" "**/.DS_Store" "**/.env*"
 ```
+
+**方式 B：官方 CLI（`@anthropic-ai/mcpb`，适合本地开发与 CI）**
+```bash
+# 1. 安装 CLI（也可直接用 npx @anthropic-ai/mcpb 免全局安装）
+npm install -g @anthropic-ai/mcpb
+
+# 2. 准备生产依赖（CLI 仅负责校验与压缩，不会自动安装依赖）
+npm ci --omit=dev
+
+# 3. 校验 manifest.json 并打包（自动排除开发垃圾文件）
+mcpb validate manifest.json
+mcpb pack . ../cmdb-mcp.mcpb
+```
+
+> **跨平台提醒**：若包含原生编译依赖（如 `better-sqlite3`、`sharp`、`pydantic`），无论用哪种方式，都必须在与目标 K8s Pod 同架构的 Linux 环境中安装依赖后再打包。
 
 ### 5. 上传部署 3 步走
 1. 进入「MCP 与模型治理」点 **上传 MCP 安装包** → 拖入 `.mcpb` → 点 **上传并解析安装包**。

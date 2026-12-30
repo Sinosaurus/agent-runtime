@@ -133,10 +133,23 @@
 
         <div class="code-card">
           <div class="code-head">
-            <span>4. 打包命令（进入项目目录内部执行）</span>
+            <span>4A. 纯离线打包（无需外部 CLI，系统 zip）</span>
             <button type="button" class="copy-btn" @click="copyCode(packCmdSnippet)">复制</button>
           </div>
           <pre class="code-pre">{{ packCmdSnippet }}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>4B. 官方 CLI 打包（可选：自动校验 manifest 并剔除冗余文件）</span>
+            <button type="button" class="copy-btn" @click="copyCode(packCliSnippet)">复制</button>
+          </div>
+          <pre class="code-pre">{{ packCliSnippet }}</pre>
+        </div>
+
+        <div class="rule-strip">
+          <div class="rule-item"><strong>工具选型：</strong>纯离线构建机直接用 <code>zip</code>；开发机/CI 推荐 <code>@anthropic-ai/mcpb</code>（由旧包 <code>@anthropic-ai/dxt</code> 更名而来）。</div>
+          <div class="rule-item"><strong>原生依赖提醒：</strong>含 C/C++ 编译依赖（如 <code>better-sqlite3</code>、<code>pydantic</code>）时，需在与 K8s 容器一致的 Linux 架构下安装依赖后再打包。</div>
         </div>
 
         <div class="upload-steps">
@@ -381,7 +394,18 @@ const packCmdSnippet = `# 1. 仅安装生产依赖（离线运行必需）
 npm ci --omit=dev
 
 # 2. 从目录内部打包（确保 manifest.json 在根路径）
-zip -r ../cmdb-mcp.mcpb manifest.json package.json server/ node_modules/`;
+zip -r ../cmdb-mcp.mcpb manifest.json package.json server/ node_modules/ \\
+  -x "*.map" "*.log" "**/.DS_Store" "**/.env*"`;
+
+const packCliSnippet = `# 1. 安装官方 CLI（也可直接 npx @anthropic-ai/mcpb）
+npm install -g @anthropic-ai/mcpb
+
+# 2. 安装生产依赖（CLI 只负责校验与压缩，不自动装依赖）
+npm ci --omit=dev
+
+# 3. 校验 manifest.json 并生成 .mcpb（自动排除 .git/.env* 等文件）
+mcpb validate manifest.json
+mcpb pack . ../cmdb-mcp.mcpb`;
 
 interface GuideModule {
   key: string;

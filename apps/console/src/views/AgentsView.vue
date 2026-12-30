@@ -304,10 +304,10 @@
 <script setup lang="ts">
 import { Plus, Refresh, Search } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { marked } from 'marked';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { apiRequest } from '@/api/http';
+import { renderSafeMarkdown } from '@/utils/markdown';
 
 const router = useRouter();
 const loading = ref(false);
@@ -345,7 +345,7 @@ const form = reactive({
 });
 
 const agentMdLineCount = computed(() => (form.agentMd ? form.agentMd.split('\n').length : 0));
-const renderedAgentMd = computed(() => marked.parse(form.agentMd || '', { async: false }) as string);
+const renderedAgentMd = computed(() => renderSafeMarkdown(form.agentMd || ''));
 
 function toggleSkill(skillName: string) {
   if (form.skills.includes(skillName)) {

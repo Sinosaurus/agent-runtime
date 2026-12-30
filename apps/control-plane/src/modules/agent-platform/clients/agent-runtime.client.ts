@@ -1,9 +1,20 @@
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web';
-import { BadGatewayException, Injectable } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { loadAgentPlatformConfig } from '../agent-platform.config';
+
+export interface RuntimeActorContext {
+  userId: string;
+  roles?: string[];
+  tenantId?: string;
+}
 
 @Injectable()
 export class AgentRuntimeClient {
@@ -11,7 +22,10 @@ export class AgentRuntimeClient {
     return loadAgentPlatformConfig().agentRuntimeUrl;
   }
 
-  private buildHeaders(extra?: Record<string, string>): Record<string, string> {
+  private buildHeaders(
+    extra?: Record<string, string>,
+    actor?: RuntimeActorContext,
+  ): Record<string, string> {
     const { agentRuntimeApiKey } = loadAgentPlatformConfig();
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -20,16 +34,26 @@ export class AgentRuntimeClient {
     if (agentRuntimeApiKey) {
       headers.Authorization = `Bearer ${agentRuntimeApiKey}`;
     }
+    if (actor) {
+      headers['x-user-id'] = actor.userId;
+      if (actor.roles?.length) {
+        headers['x-user-roles'] = actor.roles.join(',');
+      }
+      if (actor.tenantId) {
+        headers['x-tenant-id'] = actor.tenantId;
+      }
+    }
     return headers;
   }
 
   private async requestJson<T>(
     pathname: string,
-    init?: { method?: string; body?: unknown; timeoutMs?: number },
+    init?: { method?: string; body?: unknown; timeoutMs?: number; actor?: RuntimeActorContext },
   ): Promise<T> {
     const url = `${this.baseUrl}${pathname}`;
     const headers = this.buildHeaders(
       init?.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      init?.actor,
     );
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), init?.timeoutMs ?? 20_000);
@@ -42,6 +66,12 @@ export class AgentRuntimeClient {
       });
       if (!res.ok) {
         const text = await res.text().catch(() => '');
+        if (res.status === 403) {
+          throw new ForbiddenException(text.slice(0, 300) || 'Forbidden');
+        }
+        if (res.status === 404) {
+          throw new NotFoundException(text.slice(0, 300) || 'Not found');
+        }
         throw new BadGatewayException(
           `agent-runtime ${init?.method ?? 'GET'} ${pathname} failed (${res.status}): ${text.slice(0, 300)}`,
         );
@@ -49,7 +79,13 @@ export class AgentRuntimeClient {
       if (res.status === 204) return undefined as T;
       return (await res.json()) as T;
     } catch (error) {
-      if (error instanceof BadGatewayException) throw error;
+      if (
+        error instanceof BadGatewayException ||
+        error instanceof ForbiddenException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
       throw new BadGatewayException(
         `agent-runtime unreachable at ${pathname}: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -115,40 +151,58 @@ export class AgentRuntimeClient {
     });
   }
 
-  createSession(body: Record<string, unknown>) {
-    return this.requestJson<Record<string, unknown>>('/v1/sessions', { method: 'POST', body });
-  }
-
-  getSession(sessionId: string) {
-    return this.requestJson<Record<string, unknown>>(
-      `/v1/sessions/${encodeURIComponent(sessionId)}`,
-    );
-  }
-
-  deleteSession(sessionId: string) {
-    return this.requestJson<{ ok: boolean }>(`/v1/sessions/${encodeURIComponent(sessionId)}`, {
-      method: 'DELETE',
+  createSession(body: Record<string, unknown>, actor?: RuntimeActorContext) {
+    return this.requestJson<Record<string, unknown>>('/v1/sessions', {
+      method: 'POST',
+      body,
+      actor,
     });
   }
 
-  submitInteraction(sessionId: string, interactionId: string, body: Record<string, unknown>) {
+  getSession(sessionId: string, actor?: RuntimeActorContext) {
+    return this.requestJson<Record<string, unknown>>(
+      `/v1/sessions/${encodeURIComponent(sessionId)}`,
+      { actor },
+    );
+  }
+
+  deleteSession(sessionId: string, actor?: RuntimeActorContext) {
+    return this.requestJson<{ ok: boolean }>(`/v1/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      actor,
+    });
+  }
+
+  submitInteraction(
+    sessionId: string,
+    interactionId: string,
+    body: Record<string, unknown>,
+    actor?: RuntimeActorContext,
+  ) {
     return this.requestJson<Record<string, unknown>>(
       `/v1/sessions/${encodeURIComponent(sessionId)}/interactions/${encodeURIComponent(interactionId)}`,
-      { method: 'POST', body },
+      { method: 'POST', body, actor },
     );
   }
 
   /**
    * 透明代理 AG-UI SSE 流（POST /v1/agui）到前端浏览器。
    */
-  async proxyAgUiStream(body: Record<string, unknown>, res: Response): Promise<void> {
+  async proxyAgUiStream(
+    body: Record<string, unknown>,
+    res: Response,
+    actor?: RuntimeActorContext,
+  ): Promise<void> {
     const url = `${this.baseUrl}/v1/agui`;
     const upstream = await fetch(url, {
       method: 'POST',
-      headers: this.buildHeaders({
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-      }),
+      headers: this.buildHeaders(
+        {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        actor,
+      ),
       body: JSON.stringify(body),
     });
 

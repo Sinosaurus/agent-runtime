@@ -24,6 +24,7 @@ export interface SessionRecord {
 
 const SESSION_KEY_PREFIX = 'agent:session:';
 const SESSION_TTL_SECONDS = 7 * 24 * 3600;
+const MAX_LOCAL_ENTRIES = 1000;
 
 export class SessionStore {
   private readonly local = new Map<string, SessionRecord>();
@@ -51,6 +52,18 @@ export class SessionStore {
       return path.join(this.workspacesRoot, safeAgent, safeSession);
     }
     return path.join(this.workspacesRoot, safeSession);
+  }
+
+  private setLocalBounded(sessionId: string, record: SessionRecord): void {
+    if (this.local.has(sessionId)) {
+      this.local.delete(sessionId);
+    } else if (this.local.size >= MAX_LOCAL_ENTRIES) {
+      const oldestKey = this.local.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.local.delete(oldestKey);
+      }
+    }
+    this.local.set(sessionId, record);
   }
 
   async create(params: {
@@ -103,7 +116,6 @@ export class SessionStore {
 
   async save(record: SessionRecord): Promise<void> {
     record.updatedAt = new Date().toISOString();
-    this.local.set(record.sessionId, record);
     if (this.redisReady && this.redis) {
       await this.redis.set(
         `${SESSION_KEY_PREFIX}${record.sessionId}`,
@@ -111,11 +123,14 @@ export class SessionStore {
         'EX',
         SESSION_TTL_SECONDS,
       );
+      return;
     }
+    this.setLocalBounded(record.sessionId, record);
   }
 
   async delete(sessionId: string): Promise<boolean> {
-    const existing = this.local.get(sessionId);
+    // 优先通过 get() 从 Redis 读取完整 workspaceDir（含 agentId 子目录），修复多 Pod 删除遗漏 PVC 目录
+    const existing = (await this.get(sessionId).catch(() => null)) || this.local.get(sessionId);
     const existed = this.local.delete(sessionId);
     let redisDeleted = false;
     if (this.redisReady && this.redis) {
@@ -136,8 +151,25 @@ export class SessionStore {
     return existed || redisDeleted;
   }
 
+  private async getLatestMtimeMs(dirPath: string): Promise<number> {
+    const stat = await fs.stat(dirPath);
+    let latest = stat.mtimeMs;
+    const children = await fs.readdir(dirPath, { withFileTypes: true }).catch(() => []);
+    for (const child of children) {
+      const childPath = path.join(dirPath, child.name);
+      try {
+        const cStat = await fs.stat(childPath);
+        if (cStat.mtimeMs > latest) latest = cStat.mtimeMs;
+      } catch {
+        // ignore concurrent deletion
+      }
+    }
+    return latest;
+  }
+
   /**
-   * 定期清理超过 TTL 未活跃的工作区目录，防止长期运行写爆 PVC
+   * 定期清理超过 TTL 未活跃的工作区目录，防止长期运行写爆 PVC。
+   * 兼容两级结构（<agentId>/<sessionId>）与一级结构（<sessionId>），避免误删含活跃会话的智能体父目录。
    */
   async cleanupExpiredWorkspaces(ttlHours: number): Promise<number> {
     if (ttlHours <= 0) return 0;
@@ -145,16 +177,41 @@ export class SessionStore {
     let removed = 0;
 
     try {
-      const entries = await fs.readdir(this.workspacesRoot, { withFileTypes: true });
-      for (const entry of entries) {
+      const topEntries = await fs.readdir(this.workspacesRoot, { withFileTypes: true });
+      for (const entry of topEntries) {
         if (!entry.isDirectory()) continue;
         const fullPath = path.join(this.workspacesRoot, entry.name);
+
+        if (entry.name.startsWith('sess_')) {
+          try {
+            const latestMs = await this.getLatestMtimeMs(fullPath);
+            if (latestMs < cutoffMs) {
+              await fs.rm(fullPath, { recursive: true, force: true });
+              this.local.delete(entry.name);
+              removed += 1;
+            }
+          } catch {
+            // ignore concurrent deletion
+          }
+          continue;
+        }
+
+        // 顶层为 <agentId> 容器目录，逐个检查其下的 <sessionId> 子目录，绝不直接删除父目录
         try {
-          const stat = await fs.stat(fullPath);
-          if (stat.mtimeMs < cutoffMs) {
-            await fs.rm(fullPath, { recursive: true, force: true });
-            this.local.delete(entry.name);
-            removed += 1;
+          const subEntries = await fs.readdir(fullPath, { withFileTypes: true });
+          for (const sub of subEntries) {
+            if (!sub.isDirectory()) continue;
+            const subPath = path.join(fullPath, sub.name);
+            try {
+              const latestMs = await this.getLatestMtimeMs(subPath);
+              if (latestMs < cutoffMs) {
+                await fs.rm(subPath, { recursive: true, force: true });
+                this.local.delete(sub.name);
+                removed += 1;
+              }
+            } catch {
+              // ignore concurrent deletion
+            }
           }
         } catch {
           // ignore concurrent deletion

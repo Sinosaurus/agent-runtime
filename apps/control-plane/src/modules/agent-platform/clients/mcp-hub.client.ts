@@ -4,6 +4,24 @@ import type { Request } from 'express';
 import { loadAgentPlatformConfig } from '../agent-platform.config';
 import { McpDefaultsStore } from './mcp-defaults.store';
 
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx] as T);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
 function extractMcpHubList(
   raw: unknown,
   keys: string[],
@@ -98,6 +116,7 @@ function mergeServerRecord(
 @Injectable()
 export class McpHubClient {
   private cachedToken?: { token: string; fetchedAt: number };
+  private loginPromise: Promise<string | undefined> | null = null;
 
   constructor(private readonly defaultsStore: McpDefaultsStore) {}
 
@@ -110,21 +129,35 @@ export class McpHubClient {
       return this.cachedToken.token;
     }
 
-    const res = await fetch(`${mcpHubUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ username: mcpHubAdminUser, password: mcpHubAdminPassword }),
+    if (!forceRefresh && this.loginPromise) {
+      return this.loginPromise;
+    }
+
+    const promise = (async () => {
+      const res = await fetch(`${mcpHubUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ username: mcpHubAdminUser, password: mcpHubAdminPassword }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!res.ok) {
+        throw new BadGatewayException(`MCPHub service login failed (${res.status})`);
+      }
+      const json = (await res.json()) as { token?: string; data?: { token?: string } };
+      const token = json.token ?? json.data?.token;
+      if (!token) {
+        throw new BadGatewayException('MCPHub login response did not include a token');
+      }
+      this.cachedToken = { token, fetchedAt: Date.now() };
+      return token;
+    })().finally(() => {
+      if (this.loginPromise === promise) {
+        this.loginPromise = null;
+      }
     });
-    if (!res.ok) {
-      throw new BadGatewayException(`MCPHub service login failed (${res.status})`);
-    }
-    const json = (await res.json()) as { token?: string; data?: { token?: string } };
-    const token = json.token ?? json.data?.token;
-    if (!token) {
-      throw new BadGatewayException('MCPHub login response did not include a token');
-    }
-    this.cachedToken = { token, fetchedAt: now };
-    return token;
+
+    this.loginPromise = promise;
+    return promise;
   }
 
   private async requestJson<T>(
@@ -200,23 +233,21 @@ export class McpHubClient {
     const raw = await this.requestJson<unknown>('/api/servers');
     const items = extractMcpHubList(raw, ['allServers', 'servers', 'data', 'items']);
 
-    // 部分 MCPHub 版本列表接口只返回运行态字段（不含 url/command/headers/env），按需并发补齐详情
-    const enriched = await Promise.all(
-      items.map(async (item) => {
-        if (hasEndpointInfo(item)) return item;
-        const name = String(item.name ?? item.id ?? '').trim();
-        if (!name) return item;
-        try {
-          const detailRaw = await this.requestJson<unknown>(
-            `/api/servers/${encodeURIComponent(name)}`,
-            { timeoutMs: 5_000 },
-          );
-          return mergeServerRecord(item, unwrapSingleObject(detailRaw));
-        } catch {
-          return item;
-        }
-      }),
-    );
+    // 部分 MCPHub 版本列表接口只返回运行态字段（不含 url/command/headers/env），按需限流并发补齐详情
+    const enriched = await mapWithConcurrency(items, 6, async (item) => {
+      if (hasEndpointInfo(item)) return item;
+      const name = String(item.name ?? item.id ?? '').trim();
+      if (!name) return item;
+      try {
+        const detailRaw = await this.requestJson<unknown>(
+          `/api/servers/${encodeURIComponent(name)}`,
+          { timeoutMs: 5_000 },
+        );
+        return mergeServerRecord(item, unwrapSingleObject(detailRaw));
+      } catch {
+        return item;
+      }
+    });
 
     return { data: enriched, total: enriched.length };
   }
@@ -326,44 +357,42 @@ export class McpHubClient {
     const updated: string[] = [];
     const failed: Array<{ name: string; error: string }> = [];
 
-    await Promise.all(
-      list.map(async (item) => {
-        const name = String(item.name ?? item.id ?? '').trim();
-        if (!name) return;
-        const baseConfig =
-          item.config && typeof item.config === 'object'
-            ? { ...(item.config as Record<string, unknown>) }
-            : {
-                ...(typeof item.type === 'string' ? { type: item.type } : {}),
-                ...(typeof item.url === 'string' ? { url: item.url } : {}),
-                ...(typeof item.command === 'string' ? { command: item.command } : {}),
-                ...(Array.isArray(item.args) ? { args: item.args } : {}),
-                ...(item.env && typeof item.env === 'object' ? { env: item.env } : {}),
-                ...(item.headers && typeof item.headers === 'object'
-                  ? { headers: item.headers }
-                  : {}),
-                enabled: item.enabled !== false,
-              };
+    await mapWithConcurrency(list, 6, async (item) => {
+      const name = String(item.name ?? item.id ?? '').trim();
+      if (!name) return;
+      const baseConfig =
+        item.config && typeof item.config === 'object'
+          ? { ...(item.config as Record<string, unknown>) }
+          : {
+              ...(typeof item.type === 'string' ? { type: item.type } : {}),
+              ...(typeof item.url === 'string' ? { url: item.url } : {}),
+              ...(typeof item.command === 'string' ? { command: item.command } : {}),
+              ...(Array.isArray(item.args) ? { args: item.args } : {}),
+              ...(item.env && typeof item.env === 'object' ? { env: item.env } : {}),
+              ...(item.headers && typeof item.headers === 'object'
+                ? { headers: item.headers }
+                : {}),
+              enabled: item.enabled !== false,
+            };
 
-        const merged = this.defaultsStore.applyDefaultsToServerPayload(
-          { config: baseConfig },
-          { overwriteExisting },
-        );
+      const merged = this.defaultsStore.applyDefaultsToServerPayload(
+        { config: baseConfig },
+        { overwriteExisting },
+      );
 
-        try {
-          await this.requestJson<unknown>(`/api/servers/${encodeURIComponent(name)}`, {
-            method: 'PUT',
-            body: merged,
-          });
-          updated.push(name);
-        } catch (error) {
-          failed.push({
-            name,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      }),
-    );
+      try {
+        await this.requestJson<unknown>(`/api/servers/${encodeURIComponent(name)}`, {
+          method: 'PUT',
+          body: merged,
+        });
+        updated.push(name);
+      } catch (error) {
+        failed.push({
+          name,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    });
 
     return { total: list.length, updated, failed };
   }

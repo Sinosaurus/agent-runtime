@@ -207,10 +207,10 @@
 <script setup lang="ts">
 import { ChatDotRound, Plus, Refresh, Search } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
-import { marked } from 'marked';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { apiRequest, streamAgUiChat } from '@/api/http';
+import { renderSafeMarkdown } from '@/utils/markdown';
 
 interface AgentSummary {
   id: string;
@@ -253,11 +253,25 @@ const starterPrompts = [
   },
 ];
 
+function generateSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `sess_${crypto.randomUUID().replace(/-/g, '')}`;
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `sess_${hex}`;
+}
+
 const route = useRoute();
 const agents = ref<AgentSummary[]>([]);
 const agentSearch = ref('');
 const selectedAgentId = ref<string>('');
-const sessionId = ref<string>(`sess_${Date.now().toString(36)}`);
+const sessionId = ref<string>(generateSessionId());
 const messages = ref<ChatMessage[]>([]);
 const prompt = ref('');
 const streaming = ref(false);
@@ -279,7 +293,7 @@ const filteredAgents = computed(() => {
 });
 
 function renderMarkdown(text: string): string {
-  return marked.parse(text || '', { async: false }) as string;
+  return renderSafeMarkdown(text);
 }
 
 function scrollToBottom() {
@@ -317,7 +331,7 @@ function selectAgent(agentId: string) {
 
 function resetSession() {
   stopStream();
-  sessionId.value = `sess_${Date.now().toString(36)}`;
+  sessionId.value = generateSessionId();
   messages.value = [];
   pendingInteraction.value = null;
 }
@@ -381,12 +395,15 @@ async function sendMessage() {
             assistantMsg.toolCalls.find((t) => t.id && t.id === event.toolCallId) ??
             assistantMsg.toolCalls[assistantMsg.toolCalls.length - 1];
           if (target) target.done = true;
-        } else if (event.type === 'CUSTOM' && event.name === 'interaction_required') {
+        } else if (
+          event.type === 'CUSTOM' &&
+          (event.name === 'interaction.required' || event.name === 'interaction_required')
+        ) {
           const val = (event.value ?? {}) as Record<string, unknown>;
           pendingInteraction.value = {
             interactionId: String(val.interactionId ?? ''),
             toolName: typeof val.toolName === 'string' ? val.toolName : undefined,
-            input: val.input,
+            input: val.toolInput ?? val.input,
           };
         } else if (event.type === 'RUN_ERROR') {
           assistantMsg.content += `\n\n> 执行异常：${String(event.message ?? '未知错误')}`;

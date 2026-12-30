@@ -21,4 +21,16 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vue-vendor': ['vue', 'vue-router', 'pinia'],
+          'element-plus': ['element-plus'],
+          'element-icons': ['@element-plus/icons-vue'],
+          markdown: ['marked'],
+        },
+      },
+    },
+  },
 });

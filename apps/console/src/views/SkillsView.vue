@@ -133,9 +133,9 @@
 <script setup lang="ts">
 import { Plus, Refresh, Search } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { marked } from 'marked';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { apiRequest } from '@/api/http';
+import { renderSafeMarkdown } from '@/utils/markdown';
 
 const loading = ref(false);
 const saving = ref(false);
@@ -157,7 +157,7 @@ const filteredSkills = computed(() => {
 });
 
 const contentLineCount = computed(() => (form.content ? form.content.split('\n').length : 0));
-const renderedPreview = computed(() => marked.parse(form.content || '', { async: false }) as string);
+const renderedPreview = computed(() => renderSafeMarkdown(form.content || ''));
 
 async function loadSkills() {
   loading.value = true;
