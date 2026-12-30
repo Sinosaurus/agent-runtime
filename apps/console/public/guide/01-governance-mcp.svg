@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect width="920" height="440" rx="12" fill="#fafafa" stroke="#e4e4e7"/>
+
+  <!-- Card shell -->
+  <rect x="20" y="18" width="880" height="404" rx="10" fill="#ffffff" stroke="#e4e4e7"/>
+
+  <!-- Tabs -->
+  <text x="40" y="48" font-size="13.5" font-weight="600" fill="#09090b">MCPHub 服务与隔离分组</text>
+  <rect x="40" y="57" width="146" height="2" rx="1" fill="#18181b"/>
+  <text x="214" y="48" font-size="13.5" font-weight="500" fill="#71717a">Bifrost 模型与 Virtual Keys</text>
+  <line x1="20" y1="59" x2="900" y2="59" stroke="#e4e4e7"/>
+
+  <!-- Section 1 Header -->
+  <text x="40" y="90" font-size="14" font-weight="600" fill="#09090b">MCP Servers（上游工具服务）</text>
+  <text x="40" y="108" font-size="11.5" fill="#71717a">支持 streamable-http / sse / stdio 注册，以及离线 .mcpb / .dxt 安装包上传部署</text>
+
+  <!-- Action buttons -->
+  <rect x="478" y="76" width="52" height="28" rx="6" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="504" y="94" font-size="11.5" text-anchor="middle" fill="#27272a">刷新</text>
+
+  <rect x="538" y="76" width="104" height="28" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="1.3"/>
+  <text x="590" y="94" font-size="11.5" text-anchor="middle" font-weight="500" fill="#09090b">平台默认注入</text>
+
+  <rect x="650" y="76" width="108" height="28" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="1.3"/>
+  <text x="704" y="94" font-size="11.5" text-anchor="middle" font-weight="500" fill="#09090b">上传 MCP 安装包</text>
+
+  <rect x="766" y="76" width="114" height="28" rx="6" fill="#18181b"/>
+  <text x="823" y="94" font-size="11.5" text-anchor="middle" font-weight="500" fill="#ffffff">+ 新增 MCP Server</text>
+
+  <!-- Callout 1 & 2 -->
+  <circle cx="540" cy="74" r="10" fill="#dc2626"/>
+  <text x="540" y="78" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+  <circle cx="768" cy="74" r="10" fill="#dc2626"/>
+  <text x="768" y="78" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+
+  <!-- Table 1 -->
+  <rect x="40" y="122" width="840" height="108" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+  <rect x="40" y="122" width="840" height="34" rx="8" fill="#fafafa"/>
+  <line x1="40" y1="156" x2="880" y2="156" stroke="#e4e4e7"/>
+  <text x="58" y="143" font-size="11.5" font-weight="500" fill="#71717a">Server 名称</text>
+  <text x="190" y="143" font-size="11.5" font-weight="500" fill="#71717a">协议类型</text>
+  <text x="335" y="143" font-size="11.5" font-weight="500" fill="#71717a">接入地址 / 命令</text>
+  <text x="530" y="143" font-size="11.5" font-weight="500" fill="#71717a">工具 / 能力</text>
+  <text x="630" y="143" font-size="11.5" font-weight="500" fill="#71717a">连接与状态</text>
+  <text x="862" y="143" font-size="11.5" font-weight="500" text-anchor="end" fill="#71717a">操作</text>
+
+  <!-- Row 1 -->
+  <rect x="58" y="168" width="68" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="92" y="183" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace" fill="#18181b">k8s-mcp</text>
+
+  <rect x="190" y="168" width="114" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="247" y="183" font-size="11" text-anchor="middle" fill="#3f3f46">streamable-http</text>
+
+  <text x="335" y="183" font-size="11.5" font-family="ui-monospace, monospace" fill="#27272a">http://k8s-mcp:8080/mcp</text>
+
+  <rect x="530" y="168" width="62" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="561" y="183" font-size="11" text-anchor="middle" font-family="ui-monospace, monospace" fill="#18181b">3 Tools</text>
+
+  <rect x="630" y="168" width="54" height="22" rx="5" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="657" y="183" font-size="11" text-anchor="middle" font-weight="600" fill="#15803d">已连接</text>
+
+  <!-- Highlight box around status & tools -->
+  <rect x="524" y="162" width="166" height="34" rx="6" fill="none" stroke="#dc2626" stroke-dasharray="4 3" stroke-width="1.4"/>
+  <circle cx="690" cy="164" r="10" fill="#dc2626"/>
+  <text x="690" y="168" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+
+  <text x="742" y="183" font-size="12" font-weight="600" fill="#09090b">详情与调试</text>
+  <text x="814" y="183" font-size="12" fill="#27272a">编辑</text>
+  <text x="850" y="183" font-size="12" fill="#dc2626">删除</text>
+  <rect x="734" y="165" width="72" height="26" rx="5" fill="none" stroke="#dc2626" stroke-width="1.4"/>
+  <circle cx="806" cy="165" r="10" fill="#dc2626"/>
+  <text x="806" y="169" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+
+  <!-- Section 2: Isolated MCP Groups -->
+  <text x="40" y="266" font-size="14" font-weight="600" fill="#09090b">隔离 MCP Groups（必做：未分组工具智能体不可见）</text>
+  <text x="40" y="284" font-size="11.5" fill="#71717a">对应智能体配置中的 mcpGroup 字段，实现跨智能体工具白名单隔离</text>
+
+  <rect x="766" y="254" width="114" height="28" rx="6" fill="#18181b"/>
+  <text x="823" y="272" font-size="11.5" text-anchor="middle" font-weight="500" fill="#ffffff">+ 新建隔离分组</text>
+  <circle cx="768" cy="254" r="10" fill="#dc2626"/>
+  <text x="768" y="258" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+
+  <!-- Table 2 -->
+  <rect x="40" y="298" width="840" height="78" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+  <rect x="40" y="298" width="840" height="32" rx="8" fill="#fafafa"/>
+  <line x1="40" y1="330" x2="880" y2="330" stroke="#e4e4e7"/>
+  <text x="58" y="318" font-size="11.5" font-weight="500" fill="#71717a">分组名称 (mcpGroup)</text>
+  <text x="230" y="318" font-size="11.5" font-weight="500" fill="#71717a">用途说明</text>
+  <text x="480" y="318" font-size="11.5" font-weight="500" fill="#71717a">包含 MCP Servers</text>
+  <text x="862" y="318" font-size="11.5" font-weight="500" text-anchor="end" fill="#71717a">操作</text>
+
+  <rect x="58" y="342" width="42" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="79" y="357" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace" fill="#18181b">ops</text>
+  <text x="230" y="357" font-size="12" fill="#27272a">运维排障智能体专属只读 MCP 组</text>
+  <rect x="480" y="342" width="66" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="513" y="357" font-size="11" text-anchor="middle" fill="#3f3f46">k8s-mcp</text>
+  <rect x="554" y="342" width="74" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="591" y="357" font-size="11" text-anchor="middle" fill="#3f3f46">cmdb-mcp</text>
+  <text x="862" y="357" font-size="12" text-anchor="end" fill="#dc2626">删除</text>
+
+  <!-- Legend Footer -->
+  <text x="40" y="404" font-size="11.5" fill="#52525b">① 共用 Token 先配默认注入  ② 在线新增或上传 .mcpb 离线包  ③ 确认绿标「已连接」且 Tools &gt; 0  ④ 点「详情与调试」测通工具  ⑤ 新建分组 ops</text>
+</svg>

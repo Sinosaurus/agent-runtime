@@ -1,0 +1,49 @@
+{
+  "name": "agent-runtime-server",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Enterprise offline-ready AI Agent Runtime Platform (Claude Agent SDK Runtime + NestJS Control Plane + Vue 3 Console)",
+  "license": "MIT",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.15.0 || >=26.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "preinstall": "node scripts/require-pnpm.mjs",
+    "dev": "node scripts/dev-all.mjs",
+    "dev:runtime": "mkdir -p .data/runtime && PORT=8080 AGENT_DATA_DIR=$PWD/.data/runtime pnpm --filter @agent-runtime/runtime dev",
+    "dev:control-plane": "mkdir -p .data && AGENT_CONTROL_PLANE_STANDALONE=true LOCAL_STANDALONE=true APOLLO_ENABLED=false SSO_AUTH_MODE=skip SSO_SETTINGS_FILE=$PWD/.data/sso-settings.json pnpm --filter @agent-runtime/control-plane start:dev",
+    "dev:console": "pnpm --filter @agent-runtime/console dev",
+    "deps:up": "node scripts/deps-compose.mjs up -d --remove-orphans",
+    "deps:up:postgres": "node scripts/deps-compose.mjs up -d postgres",
+    "deps:ps": "node scripts/deps-compose.mjs ps",
+    "deps:down": "node scripts/deps-compose.mjs down --remove-orphans",
+    "build": "turbo run build",
+    "build:runtime": "pnpm --filter @agent-runtime/runtime build",
+    "build:control-plane": "pnpm --filter @agent-runtime/control-plane... build",
+    "build:console": "pnpm --filter @agent-runtime/console build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "test": "turbo run test",
+    "check": "pnpm lint && pnpm typecheck && pnpm build",
+    "docker:build:runtime": "docker build --platform linux/amd64 -f apps/runtime/Dockerfile -t agent-runtime/runtime:latest .",
+    "docker:build:control-plane": "docker build --platform linux/amd64 -f apps/control-plane/Dockerfile -t agent-runtime/control-plane:latest .",
+    "docker:build:console": "docker build --platform linux/amd64 -f apps/console/Dockerfile -t agent-runtime/console:latest .",
+    "docker:build:keycloak": "docker build --platform linux/amd64 -f deploy/keycloak/Dockerfile -t nova-cbb/keycloak-offline:26.8.3 deploy/keycloak"
+  },
+  "devDependencies": {
+    "js-yaml": "4.3.1",
+    "oxfmt": "0.64.0",
+    "oxlint": "1.79.0",
+    "turbo": "2.10.11",
+    "typescript": "catalog:"
+  },
+  "pnpm": {
+    "overrides": {
+      "protobufjs@^8.0.0": "8.7.2"
+    }
+  }
+}

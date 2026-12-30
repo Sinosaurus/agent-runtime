@@ -1,0 +1,43 @@
+# ==============================================================================
+# 独立企业 SSO（Keycloak 26.8.3）内网离线 Docker Compose 部署清单
+# 说明：
+#   - 仅包含 Keycloak 服务，不携带 PostgreSQL 容器，直接复用内网已有 PostgreSQL
+#   - 离线镜像：agent-offline/keycloak-offline:26.8.3（已预编译 Quarkus，零外网依赖）
+#   - 启动前先复制 .env.example 为 .env 并填写内网 PG 连接信息与访问域名
+# ==============================================================================
+services:
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:-agent-offline/keycloak-offline:26.8.3}
+    container_name: keycloak-sso
+    restart: unless-stopped
+    command: ["start", "--optimized"]
+    environment:
+      # 复用内网已有 PostgreSQL（需提前在库中创建 keycloak 库与用户）
+      KC_DB: postgres
+      KC_DB_URL: ${KC_DB_URL:?请在 .env 中配置内网 PostgreSQL JDBC 连接串 KC_DB_URL}
+      KC_DB_USERNAME: ${KC_DB_USERNAME:?请在 .env 中配置 KC_DB_USERNAME}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?请在 .env 中配置 KC_DB_PASSWORD}
+      KC_DB_SCHEMA: ${KC_DB_SCHEMA:-public}
+
+      # 对外访问地址（建议前置企业 Nginx / 负载均衡终结 HTTPS）
+      KC_HOSTNAME: ${KC_HOSTNAME:-https://sso.corp.internal/sso}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_RELATIVE_PATH: /sso
+
+      # 首次启动初始化管理员账号（登录修改密码后建议从 .env 移除）
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?请在 .env 中配置初始管理员密码 KC_BOOTSTRAP_ADMIN_PASSWORD}
+
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      JAVA_OPTS_APPEND: ${JAVA_OPTS_APPEND:--Xms512m -Xmx1024m}
+      TZ: Asia/Shanghai
+    ports:
+      - "${KC_HTTP_PORT:-8080}:8080"
+      - "${KC_MGMT_PORT:-9000}:9000"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /sso/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q 'UP' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 10

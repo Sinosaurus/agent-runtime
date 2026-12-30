@@ -1,0 +1,46 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "source_of_truth": "config.json",
+  "disable_onboarding": true,
+  "server": {
+    "read_buffer_size": 65536,
+    "base_path": "/bifrost-llm-gateway"
+  },
+  "auth_config": {
+    "is_enabled": true,
+    "admin_username": "admin",
+    "admin_password": "bifrost-local-password",
+    "disable_auth_on_inference": true
+  },
+  "client": {
+    "drop_excess_requests": false,
+    "initial_pool_size": 100,
+    "prometheus_labels": [
+      "model",
+      "provider"
+    ],
+    "enforce_auth_on_inference": false,
+    "enforce_governance_header": false
+  },
+  "providers": {
+    "openai": {
+      "keys": [
+        {
+          "name": "deepseek-default",
+          "value": "env.DEEPSEEK_API_KEY",
+          "models": [
+            "deepseek-chat",
+            "deepseek-reasoner"
+          ],
+          "weight": 1,
+          "enabled": true
+        }
+      ],
+      "network_config": {
+        "base_url": "https://api.deepseek.com",
+        "default_request_timeout_in_seconds": 300,
+        "max_retries": 2
+      }
+    }
+  }
+}

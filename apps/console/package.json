@@ -1,0 +1,28 @@
+{
+  "name": "@agent-runtime/console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vue-tsc -b && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "preview": "vite preview --port 4173",
+    "lint": "oxlint src --deny-warnings",
+    "test": "node -e \"process.exit(0)\""
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "element-plus": "^2.9.9",
+    "marked": "^15.0.7",
+    "pinia": "^3.0.1",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.3",
+    "typescript": "catalog:",
+    "vite": "^6.2.5",
+    "vue-tsc": "^2.2.8"
+  }
+}

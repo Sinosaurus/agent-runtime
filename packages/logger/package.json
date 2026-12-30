@@ -1,0 +1,31 @@
+{
+  "name": "@nova-cbb/logger",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "oxlint src --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --runInBand --passWithNoTests",
+    "test:coverage": "jest --coverage --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "catalog:",
+    "@nova-cbb/config": "workspace:*",
+    "nestjs-pino": "4.6.1",
+    "pino": "10.3.1",
+    "pino-http": "11.0.0"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/node": "26.2.0",
+    "jest": "30.4.2",
+    "ts-jest": "29.4.12",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,179 @@
+# bifrost-llm-gateway 单文件完整部署清单（ConfigMap + PVC + Deployment + ClusterIP Service）
+# 规范要求：
+#   1. 所有资源 name 统一为 bifrost-llm-gateway（不加 -config / -data 等额外后缀）
+#   2. namespace 统一为 default
+#   3. 不使用 Secret / Ingress，Service 仅使用 ClusterIP 单端口 8080
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bifrost-llm-gateway
+  namespace: default
+data:
+  APP_PORT: "8080"
+  APP_HOST: "0.0.0.0"
+  APP_DIR: "/app/data"
+  # 统一路由前缀，便于前置网关转发识别（Web UI、API、/anthropic、/mcp 均挂在 /bifrost-llm-gateway 下）
+  BIFROST_BASE_PATH: "/bifrost-llm-gateway"
+  # 1. 内网 OpenAI 兼容模型地址与密钥（vLLM / SGLang / Ollama 等）
+  OPENAI_MODEL_API_BASE: "http://vllm-internal.ai-infra.svc.cluster.local:8000/v1"
+  OPENAI_MODEL_API_KEY: "sk-vllm-CHANGEME"
+  # 2. 内网 Anthropic 兼容模型地址与密钥（如仅使用 OpenAI 兼容模型，在下方 providers 里不配 anthropic 即可）
+  ANTHROPIC_MODEL_API_BASE: ""
+  ANTHROPIC_MODEL_API_KEY: ""
+  # 预置 Bifrost 配置文件（严格遵循 https://www.getbifrost.ai/schema）：
+  # - source_of_truth: "config.json" -> 每次启动都会以本配置为准同步进 SQLite（改 ConfigMap 重启即生效，无需学 UI）
+  # - disable_onboarding: true       -> 自动隐藏首次向导
+  # - 直接以 subPath 挂载到 /app/data/config.json，兼容已导入内网的旧版 bifrost:latest 镜像
+  config.json: |
+    {
+      "$schema": "https://www.getbifrost.ai/schema",
+      "source_of_truth": "config.json",
+      "disable_onboarding": true,
+      "server": {
+        "read_buffer_size": 65536,
+        "base_path": "/bifrost-llm-gateway"
+      },
+      "framework": {
+        "pricing": {
+          "pricing_url": "file:///opt/bifrost/pricing.json",
+          "model_parameters_url": "file:///opt/bifrost/model-parameters.json",
+          "pricing_sync_interval": 86400
+        }
+      },
+      "auth_config": {
+        "is_enabled": true,
+        "admin_username": "admin",
+        "admin_password": "bifrost-admin-CHANGEME"
+      },
+      "client": {
+        "drop_excess_requests": false,
+        "initial_pool_size": 100,
+        "prometheus_labels": ["model", "provider"],
+        "enforce_auth_on_inference": false,
+        "enforce_governance_header": false
+      },
+      "providers": {
+        "openai": {
+          "keys": [
+            {
+              "name": "internal-openai",
+              "value": "env.OPENAI_MODEL_API_KEY",
+              "models": ["*"],
+              "weight": 1.0,
+              "enabled": true
+            }
+          ],
+          "network_config": {
+            "base_url": "http://vllm-internal.ai-infra.svc.cluster.local:8000",
+            "default_request_timeout_in_seconds": 600,
+            "max_retries": 2
+          }
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bifrost-llm-gateway
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName: standard
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bifrost-llm-gateway
+  namespace: default
+  labels:
+    app: bifrost-llm-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bifrost-llm-gateway
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: bifrost-llm-gateway
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8080"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bifrost-llm-gateway
+          image: __REGISTRY__/bifrost:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - configMapRef:
+                name: bifrost-llm-gateway
+          volumeMounts:
+            - name: bifrost-data
+              mountPath: /app/data
+            - name: bifrost-seed-config
+              mountPath: /app/data/config.json
+              subPath: config.json
+              readOnly: true
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+              ephemeral-storage: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "1Gi"
+              ephemeral-storage: "2Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+      volumes:
+        - name: bifrost-data
+          persistentVolumeClaim:
+            claimName: bifrost-llm-gateway
+        - name: bifrost-seed-config
+          configMap:
+            name: bifrost-llm-gateway
+            items:
+              - key: config.json
+                path: config.json
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bifrost-llm-gateway
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app: bifrost-llm-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

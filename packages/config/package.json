@@ -1,0 +1,31 @@
+{
+  "name": "@nova-cbb/config",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "oxlint src --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --runInBand --passWithNoTests",
+    "test:coverage": "jest --coverage --runInBand"
+  },
+  "dependencies": {
+    "@nestjs/common": "catalog:",
+    "axios": "1.19.0",
+    "js-yaml": "4.3.1",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/js-yaml": "4.0.9",
+    "@types/node": "26.2.0",
+    "jest": "30.4.2",
+    "ts-jest": "29.4.12",
+    "typescript": "catalog:"
+  }
+}

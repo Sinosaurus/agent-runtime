@@ -1,0 +1,388 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser, Roles, type AuthenticatedUser } from '@nova-cbb/platform-http';
+import type { Request, Response } from 'express';
+import { AgentRuntimeClient } from './clients/agent-runtime.client';
+import { BifrostClient } from './clients/bifrost.client';
+import { McpDefaultsStore, type McpDefaultsConfig } from './clients/mcp-defaults.store';
+import { McpHubClient } from './clients/mcp-hub.client';
+import { ModelCatalogStore, type ModelCatalogConfig } from './clients/model-catalog.store';
+import { TraceStoreService } from './clients/trace-store.service';
+
+const isAdminUser = (user: AuthenticatedUser): boolean =>
+  user.roles.some((r) => r.toLowerCase() === 'admin');
+
+@ApiTags('Agent Platform Control Plane')
+@Controller('platform')
+export class AgentPlatformController {
+  constructor(
+    private readonly agentRuntime: AgentRuntimeClient,
+    private readonly mcpHub: McpHubClient,
+    private readonly mcpDefaults: McpDefaultsStore,
+    private readonly modelCatalog: ModelCatalogStore,
+    private readonly bifrost: BifrostClient,
+    private readonly traceStore: TraceStoreService,
+  ) {}
+
+  @Get('overview')
+  @ApiOperation({ summary: '获取底层 4 大基础设施（Agent Runtime / MCPHub / Bifrost / PG Trace）在线状态' })
+  async getOverview() {
+    const [agentRuntime, mcpHub, bifrost, traceStore] = await Promise.all([
+      this.agentRuntime.checkHealth(),
+      this.mcpHub.checkHealth(),
+      this.bifrost.checkHealth(),
+      this.traceStore.checkHealth(),
+    ]);
+    return {
+      services: { agentRuntime, mcpHub, bifrost, traceStore },
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
+  // ==================== Agents ====================
+
+  @Get('agents')
+  @ApiOperation({ summary: '列出可用智能体' })
+  listAgents() {
+    return this.agentRuntime.listAgents();
+  }
+
+  @Get('agents/:agentId')
+  @ApiOperation({ summary: '获取智能体详情（含 AGENT.md、Skill 白名单与 MCP Group）' })
+  getAgent(@Param('agentId') agentId: string) {
+    return this.agentRuntime.getAgent(agentId);
+  }
+
+  @Roles('admin')
+  @Put('agents/:agentId')
+  @ApiOperation({ summary: '创建或更新隔离智能体配置（仅管理员）' })
+  upsertAgent(@Param('agentId') agentId: string, @Body() body: Record<string, unknown>) {
+    return this.agentRuntime.upsertAgent(agentId, body);
+  }
+
+  @Roles('admin')
+  @Delete('agents/:agentId')
+  @ApiOperation({ summary: '删除智能体配置（仅管理员）' })
+  deleteAgent(@Param('agentId') agentId: string) {
+    return this.agentRuntime.deleteAgent(agentId);
+  }
+
+  // ==================== Skills ====================
+
+  @Get('skills')
+  @ApiOperation({ summary: '列出所有已安装 Skill' })
+  listSkills() {
+    return this.agentRuntime.listSkills();
+  }
+
+  @Get('skills/:name')
+  @ApiOperation({ summary: '获取指定 SKILL.md 内容' })
+  getSkill(@Param('name') name: string) {
+    return this.agentRuntime.getSkill(name);
+  }
+
+  @Roles('admin')
+  @Put('skills/:name')
+  @ApiOperation({ summary: '创建或热更新 SKILL.md（仅管理员）' })
+  upsertSkill(@Param('name') name: string, @Body() body: { content: string }) {
+    return this.agentRuntime.upsertSkill(name, body.content);
+  }
+
+  @Roles('admin')
+  @Delete('skills/:name')
+  @ApiOperation({ summary: '删除指定 Skill（仅管理员）' })
+  deleteSkill(@Param('name') name: string) {
+    return this.agentRuntime.deleteSkill(name);
+  }
+
+  // ==================== Sessions & AG-UI SSE Chat ====================
+
+  @Post('sessions')
+  @ApiOperation({ summary: '创建与指定智能体绑定的隔离会话' })
+  createSession(@CurrentUser() user: AuthenticatedUser, @Body() body: Record<string, unknown>) {
+    return this.agentRuntime.createSession({
+      ...body,
+      userId: user.id,
+      tenantId: user.tenantId ?? 'default',
+    });
+  }
+
+  @Delete('sessions/:sessionId')
+  @ApiOperation({ summary: '删除会话' })
+  deleteSession(@Param('sessionId') sessionId: string) {
+    return this.agentRuntime.deleteSession(sessionId);
+  }
+
+  @Post('sessions/:sessionId/interactions/:interactionId')
+  @ApiOperation({ summary: '提交高危工具 HITL 审批或澄清回答' })
+  submitInteraction(
+    @Param('sessionId') sessionId: string,
+    @Param('interactionId') interactionId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.agentRuntime.submitInteraction(sessionId, interactionId, body);
+  }
+
+  @Post('chat/stream')
+  @ApiOperation({ summary: 'AG-UI SSE 流式对话透传（自动注入当前 SSO 用户身份）' })
+  async streamChat(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: Record<string, unknown>,
+    @Res() res: Response,
+  ) {
+    const existingProps =
+      body.forwardedProps && typeof body.forwardedProps === 'object'
+        ? (body.forwardedProps as Record<string, unknown>)
+        : {};
+    const payload = {
+      ...body,
+      forwardedProps: {
+        ...existingProps,
+        userId: user.id,
+        tenantId: user.tenantId ?? 'default',
+      },
+    };
+    await this.agentRuntime.proxyAgUiStream(payload, res);
+  }
+
+  // ==================== MCPHub Headless Management ====================
+
+  @Roles('admin')
+  @Get('mcp/servers')
+  @ApiOperation({ summary: '列出 MCPHub 中的全部 MCP Server（仅管理员）' })
+  listMcpServers() {
+    return this.mcpHub.listServers();
+  }
+
+  @Roles('admin')
+  @Get('mcp/servers/:name')
+  @ApiOperation({ summary: '获取单个 MCP Server 完整详情（含工具列表、参数 Schema、连接状态与配置，仅管理员）' })
+  getMcpServerDetail(@Param('name') name: string) {
+    return this.mcpHub.getServerDetail(name);
+  }
+
+  @Roles('admin')
+  @Post('mcp/servers/:name/reload')
+  @ApiOperation({ summary: '重连并刷新指定 MCP Server 的工具与状态（仅管理员）' })
+  reloadMcpServer(@Param('name') name: string) {
+    return this.mcpHub.reloadServer(name);
+  }
+
+  @Roles('admin')
+  @Post('mcp/servers/:name/tools/call')
+  @ApiOperation({ summary: '在线调试调用指定 MCP Server 的单个工具（Playground，仅管理员）' })
+  callMcpServerTool(
+    @Param('name') name: string,
+    @Body() body: { toolName?: string; tool?: string; arguments?: Record<string, unknown> },
+  ) {
+    return this.mcpHub.callTool(name, body.toolName ?? body.tool ?? '', body.arguments ?? {});
+  }
+
+  @Roles('admin')
+  @Post('mcp/servers')
+  @ApiOperation({ summary: '新增 MCP Server（仅管理员）' })
+  createMcpServer(@Body() body: Record<string, unknown>) {
+    return this.mcpHub.createServer(body);
+  }
+
+  @Roles('admin')
+  @Put('mcp/servers/:name')
+  @ApiOperation({ summary: '更新 MCP Server（仅管理员）' })
+  updateMcpServer(@Param('name') name: string, @Body() body: Record<string, unknown>) {
+    return this.mcpHub.updateServer(name, body);
+  }
+
+  @Roles('admin')
+  @Delete('mcp/servers/:name')
+  @ApiOperation({ summary: '删除 MCP Server（仅管理员）' })
+  deleteMcpServer(@Param('name') name: string) {
+    return this.mcpHub.deleteServer(name);
+  }
+
+  @Roles('admin')
+  @Post('mcp/packages/upload')
+  @ApiOperation({ summary: '上传离线 MCP 安装包（.mcpb / .dxt）到 MCPHub 解压并解析 manifest（仅管理员）' })
+  uploadMcpPackage(@Req() req: Request) {
+    return this.mcpHub.uploadMcpbPackage(req);
+  }
+
+  @Roles('admin')
+  @Get('mcp/defaults')
+  @ApiOperation({ summary: '获取平台级 MCP 默认注入参数（Host / Token 等，仅管理员）' })
+  getMcpDefaults() {
+    return this.mcpDefaults.get();
+  }
+
+  @Roles('admin')
+  @Put('mcp/defaults')
+  @ApiOperation({ summary: '热更新平台级 MCP 默认注入参数（持久化到 PVC，仅管理员）' })
+  updateMcpDefaults(@Body() body: Partial<McpDefaultsConfig>) {
+    return this.mcpDefaults.save(body);
+  }
+
+  @Roles('admin')
+  @Post('mcp/defaults/sync-all')
+  @ApiOperation({ summary: '将平台级默认注入参数批量同步到所有已注册 MCP Server（仅管理员）' })
+  syncMcpDefaultsToAll(@Body() body?: { overwriteExisting?: boolean }) {
+    return this.mcpHub.syncDefaultsToAllServers(Boolean(body?.overwriteExisting));
+  }
+
+  @Roles('admin')
+  @Get('mcp/groups')
+  @ApiOperation({ summary: '列出 MCPHub 隔离分组（仅管理员）' })
+  listMcpGroups() {
+    return this.mcpHub.listGroups();
+  }
+
+  @Roles('admin')
+  @Post('mcp/groups')
+  @ApiOperation({ summary: '创建 MCPHub 隔离分组（仅管理员）' })
+  createMcpGroup(@Body() body: Record<string, unknown>) {
+    return this.mcpHub.createGroup(body);
+  }
+
+  @Roles('admin')
+  @Put('mcp/groups/:id')
+  @ApiOperation({ summary: '更新 MCPHub 隔离分组（仅管理员）' })
+  updateMcpGroup(@Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return this.mcpHub.updateGroup(id, body);
+  }
+
+  @Roles('admin')
+  @Delete('mcp/groups/:id')
+  @ApiOperation({ summary: '删除 MCPHub 隔离分组（仅管理员）' })
+  deleteMcpGroup(@Param('id') id: string) {
+    return this.mcpHub.deleteGroup(id);
+  }
+
+  // ==================== Bifrost LLM Gateway Governance ====================
+
+  @Roles('admin')
+  @Get('models/providers')
+  @ApiOperation({ summary: '列出 Bifrost 模型供应商（仅管理员）' })
+  listProviders() {
+    return this.bifrost.listProviders();
+  }
+
+  @Get('models')
+  @ApiOperation({ summary: '列出可用模型列表（合并 Bifrost Gateway 实时模型与平台配置模型）' })
+  listModels() {
+    return this.bifrost.listMergedModels();
+  }
+
+  @Roles('admin')
+  @Get('models/config')
+  @ApiOperation({ summary: '获取平台级可用模型与上游供应商配置（.env 种子 + 线上热配置，仅管理员）' })
+  getModelsConfig() {
+    const config = this.modelCatalog.get();
+    const envSeed = this.modelCatalog.getEnvSeed();
+    return {
+      ...config,
+      hasPersistedOverride: this.modelCatalog.hasPersistedOverride(),
+      envSeedCount: envSeed.models.length + envSeed.providers.length,
+    };
+  }
+
+  @Roles('admin')
+  @Put('models/config')
+  @ApiOperation({ summary: '热更新可用模型与上游供应商配置（持久化到 PVC，可选同步到 Bifrost，仅管理员）' })
+  async updateModelsConfig(
+    @Body() body: Partial<ModelCatalogConfig> & { syncToBifrost?: boolean },
+  ) {
+    const saved = this.modelCatalog.save(body);
+    if (body?.syncToBifrost) {
+      const bifrostSync = await this.bifrost.syncConfiguredProvidersToBifrost(saved.providers);
+      return { config: saved, bifrostSync };
+    }
+    return { config: saved };
+  }
+
+  @Roles('admin')
+  @Post('models/config/sync-bifrost')
+  @ApiOperation({ summary: '将平台配置的上游模型供应商批量同步推送到 Bifrost Gateway（仅管理员）' })
+  syncModelsConfigToBifrost() {
+    return this.bifrost.syncConfiguredProvidersToBifrost();
+  }
+
+  @Roles('admin')
+  @Post('models/config/reset')
+  @ApiOperation({ summary: '清除线上覆盖配置并恢复为 .env 默认注入的模型种子（仅管理员）' })
+  resetModelsConfig() {
+    return this.modelCatalog.resetToEnvSeed();
+  }
+
+  @Roles('admin')
+  @Get('models/virtual-keys')
+  @ApiOperation({ summary: '列出 Bifrost Virtual Keys（仅管理员）' })
+  listVirtualKeys() {
+    return this.bifrost.listVirtualKeys();
+  }
+
+  @Roles('admin')
+  @Post('models/virtual-keys')
+  @ApiOperation({ summary: '创建 Bifrost Virtual Key（仅管理员）' })
+  createVirtualKey(@Body() body: Record<string, unknown>) {
+    return this.bifrost.createVirtualKey(body);
+  }
+
+  @Roles('admin')
+  @Delete('models/virtual-keys/:id')
+  @ApiOperation({ summary: '删除 Bifrost Virtual Key（仅管理员）' })
+  deleteVirtualKey(@Param('id') id: string) {
+    return this.bifrost.deleteVirtualKey(id);
+  }
+
+  // ==================== PostgreSQL Trace Observability ====================
+
+  @Get('traces')
+  @ApiOperation({ summary: '查询 PostgreSQL 调用链路（普通用户仅查本人，管理员可查全局）' })
+  listTraces(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('userId') requestedUserId?: string,
+    @Query('sessionId') sessionId?: string,
+    @Query('agentId') agentId?: string,
+    @Query('tags') tags?: string,
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const effectiveUserId = isAdminUser(user) ? requestedUserId : user.id;
+    return this.traceStore.listTraces({
+      userId: effectiveUserId,
+      sessionId,
+      agentId,
+      tags,
+      status,
+      search,
+      from,
+      to,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : 20,
+    });
+  }
+
+  @Get('traces/:traceId')
+  @ApiOperation({ summary: '查看单条 Trace 详情（含 Observations 调用树与时间轴瀑布流）' })
+  async getTrace(@CurrentUser() user: AuthenticatedUser, @Param('traceId') traceId: string) {
+    const trace = await this.traceStore.getTrace(traceId);
+    if (!isAdminUser(user) && trace.userId && trace.userId !== user.id) {
+      throw new ForbiddenException('You can only inspect your own traces.');
+    }
+    return trace;
+  }
+}

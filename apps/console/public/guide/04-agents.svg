@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect width="920" height="400" rx="12" fill="#fafafa" stroke="#e4e4e7"/>
+
+  <!-- Left: Agent Card Preview -->
+  <rect x="20" y="20" width="330" height="360" rx="10" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="38" y="48" font-size="13.5" font-weight="650" fill="#09090b">智能体管理（卡片视图）</text>
+  <rect x="220" y="30" width="112" height="26" rx="6" fill="#18181b"/>
+  <text x="276" y="47" font-size="11" text-anchor="middle" font-weight="500" fill="#ffffff">+ 新建隔离智能体</text>
+
+  <rect x="38" y="72" width="294" height="196" rx="10" fill="#ffffff" stroke="#18181b" stroke-width="1.3"/>
+  <text x="54" y="100" font-size="14.5" font-weight="650" fill="#09090b">运维排障助手</text>
+  <rect x="242" y="84" width="74" height="20" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="279" y="98" font-size="10.5" text-anchor="middle" fill="#3f3f46">interactive</text>
+
+  <rect x="54" y="109" width="76" height="20" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="92" y="123" font-size="11" text-anchor="middle" font-family="ui-monospace, monospace" fill="#18181b">ops-agent</text>
+  <text x="54" y="150" font-size="11.5" fill="#52525b">聚焦 K8s Pod 状态诊断与日志排查，</text>
+  <text x="54" y="167" font-size="11.5" fill="#52525b">高危操作前触发人工审批确认。</text>
+
+  <rect x="54" y="182" width="136" height="22" rx="5" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="122" y="197" font-size="10.5" text-anchor="middle" font-family="ui-monospace, monospace" fill="#18181b">openai/deepseek-chat</text>
+  <rect x="196" y="182" width="66" height="22" rx="999" fill="#fafafa" stroke="#16a34a"/>
+  <text x="229" y="197" font-size="10.5" text-anchor="middle" font-weight="600" fill="#15803d">MCP: ops</text>
+  <rect x="268" y="182" width="52" height="22" rx="999" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="294" y="197" font-size="10.5" text-anchor="middle" fill="#52525b">1 Skills</text>
+
+  <line x1="54" y1="220" x2="316" y2="220" stroke="#f4f4f5"/>
+  <rect x="54" y="230" width="74" height="26" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="1.3"/>
+  <text x="91" y="247" font-size="11.5" text-anchor="middle" font-weight="600" fill="#09090b">进入对话</text>
+  <circle cx="56" cy="230" r="10" fill="#dc2626"/>
+  <text x="56" y="234" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+  <text x="246" y="247" font-size="11.5" fill="#09090b">编排配置</text>
+  <text x="302" y="247" font-size="11.5" fill="#dc2626">删除</text>
+
+  <text x="38" y="298" font-size="11.5" fill="#52525b">保存后直接点卡片左下角 ④「进入对话」，</text>
+  <text x="38" y="316" font-size="11.5" fill="#52525b">会自动选中当前智能体开始实测。</text>
+
+  <!-- Right: Drawer Form Preview -->
+  <rect x="368" y="20" width="532" height="360" rx="10" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="388" y="48" font-size="14" font-weight="650" fill="#09090b">编排智能体 · ops-agent（关键配置项）</text>
+  <line x1="368" y1="60" x2="900" y2="60" stroke="#e4e4e7"/>
+
+  <rect x="388" y="72" width="492" height="248" rx="9" fill="#fafafa" stroke="#e4e4e7"/>
+
+  <!-- Mode -->
+  <text x="404" y="94" font-size="11.5" font-weight="600" fill="#27272a">运行模式</text>
+  <rect x="404" y="102" width="386" height="30" rx="7" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <rect x="407" y="105" width="212" height="24" rx="5" fill="#ffffff"/>
+  <text x="513" y="121" font-size="11.5" text-anchor="middle" font-weight="600" fill="#09090b">interactive · 人工审批 (HITL)</text>
+  <text x="704" y="121" font-size="11.5" text-anchor="middle" fill="#71717a">autonomous · 全自动</text>
+  <circle cx="404" cy="102" r="10" fill="#dc2626"/>
+  <text x="404" y="106" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+
+  <!-- Model + MCP Group -->
+  <text x="404" y="152" font-size="11.5" font-weight="600" fill="#27272a">模型别名</text>
+  <rect x="404" y="159" width="222" height="30" rx="7" fill="#ffffff" stroke="#d4d4d8"/>
+  <text x="416" y="178" font-size="11.5" font-family="ui-monospace, monospace" fill="#18181b">openai/deepseek-chat</text>
+
+  <text x="642" y="152" font-size="11.5" font-weight="600" fill="#dc2626">隔离 MCP Group（必填以启用工具）</text>
+  <rect x="642" y="159" width="222" height="30" rx="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.4"/>
+  <text x="654" y="178" font-size="12" font-family="ui-monospace, monospace" font-weight="600" fill="#09090b">ops</text>
+  <circle cx="864" cy="159" r="10" fill="#dc2626"/>
+  <text x="864" y="163" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+
+  <!-- Skill Picker -->
+  <text x="404" y="210" font-size="11.5" font-weight="600" fill="#27272a">Skill 白名单（点选挂载）</text>
+  <rect x="404" y="217" width="460" height="36" rx="7" fill="#ffffff" stroke="#e4e4e7"/>
+  <rect x="414" y="224" width="96" height="22" rx="5" fill="#18181b"/>
+  <text x="462" y="239" font-size="11" text-anchor="middle" font-family="ui-monospace, monospace" fill="#ffffff">✓ k8s-audit</text>
+  <rect x="518" y="224" width="154" height="22" rx="5" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="595" y="239" font-size="11" text-anchor="middle" font-family="ui-monospace, monospace" fill="#52525b">+ enterprise-assistant</text>
+  <circle cx="404" cy="217" r="10" fill="#dc2626"/>
+  <text x="404" y="221" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+
+  <!-- AGENT.md -->
+  <text x="404" y="272" font-size="11.5" font-weight="600" fill="#27272a">AGENT.md 系统指令（支持编辑 / 预览）</text>
+  <rect x="404" y="279" width="460" height="30" rx="6" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="416" y="298" font-size="11.5" font-family="ui-monospace, monospace" fill="#52525b"># Role  你是企业 K8s 运维排障助手，优先调用只读 MCP 工具...</text>
+
+  <!-- Footer -->
+  <rect x="764" y="334" width="116" height="30" rx="6" fill="#18181b"/>
+  <text x="822" y="353" font-size="11.5" text-anchor="middle" font-weight="600" fill="#ffffff">保存并热生效</text>
+  <text x="388" y="353" font-size="11.5" fill="#52525b">① 选人工审批模式  ② 填 MCP 分组名 ops  ③ 点选 Skill 后保存</text>
+</svg>

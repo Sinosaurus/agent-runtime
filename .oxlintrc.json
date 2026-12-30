@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn"
+  },
+  "plugins": ["typescript", "promise", "import", "unicorn", "jest"],
+  "rules": {
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
+  },
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", "**/*.d.ts"]
+}

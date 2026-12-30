@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+**/node_modules
+.pnpm-store
+.turbo
+dist
+**/dist
+coverage
+docs/.vitepress/cache
+docs/.vitepress/dist
+.env
+*.log
+openapi.*.json

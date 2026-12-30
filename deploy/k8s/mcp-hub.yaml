@@ -1,0 +1,150 @@
+# mcp-hub 单文件完整部署清单（ConfigMap + PVC + Deployment + ClusterIP Service）
+# 规范要求：
+#   1. 所有资源 name 统一为 mcp-hub（不加 -config / -data 等额外后缀）
+#   2. namespace 统一为 default
+#   3. 不使用 Secret / Ingress，Service 仅使用 ClusterIP 单端口 8080
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-hub
+  namespace: default
+data:
+  PORT: "8080"
+  BASE_PATH: "/mcp-hub"
+  # V2 统一控制台模式：关闭 MCPHub 原生前端，仅作为内网 Headless API + MCP 网关运行
+  DISABLE_WEB: "true"
+  MCPHUB_SETTING_PATH: "/app/data/mcp_settings.json"
+  # 管理员密码与加密密钥（内网部署前请替换 CHANGEME）
+  ADMIN_PASSWORD: "admin-CHANGEME"
+  JWT_SECRET: "mcphub-jwt-secret-CHANGEME"
+  MCPHUB_CREDENTIAL_ENCRYPTION_KEY: "mcphub-cred-key-32bytes-CHANGEME"
+  # 首次启动种子配置（由 initContainer 仅在 PVC 无该文件时复制，后续通过统一控制台 API 修改持久化在 PVC）
+  # 安全隔离：关闭全局路由 enableGlobalRoute=false，强制每个智能体仅通过 /mcp-hub/mcp/<groupName> 访问各自授权组
+  mcp_settings.json: |
+    {
+      "mcpServers": {},
+      "systemConfig": {
+        "routing": {
+          "enableGlobalRoute": false,
+          "enableGroupNameRoute": true,
+          "enableBearerAuth": false
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mcp-hub
+  namespace: default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # storageClassName: standard
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-hub
+  namespace: default
+  labels:
+    app: mcp-hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-hub
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: mcp-hub
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: init-seed-config
+          image: __REGISTRY__/mcphub:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /app/data
+              if [ ! -f /app/data/mcp_settings.json ]; then
+                cp /seed/mcp_settings.json /app/data/mcp_settings.json
+              fi
+          volumeMounts:
+            - name: mcp-hub-data
+              mountPath: /app/data
+            - name: mcp-hub-seed-config
+              mountPath: /seed/mcp_settings.json
+              subPath: mcp_settings.json
+              readOnly: true
+      containers:
+        - name: mcp-hub
+          image: __REGISTRY__/mcphub:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - configMapRef:
+                name: mcp-hub
+          volumeMounts:
+            - name: mcp-hub-data
+              mountPath: /app/data
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+              ephemeral-storage: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+              ephemeral-storage: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+      volumes:
+        - name: mcp-hub-data
+          persistentVolumeClaim:
+            claimName: mcp-hub
+        - name: mcp-hub-seed-config
+          configMap:
+            name: mcp-hub
+            items:
+              - key: mcp_settings.json
+                path: mcp_settings.json
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-hub
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app: mcp-hub
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

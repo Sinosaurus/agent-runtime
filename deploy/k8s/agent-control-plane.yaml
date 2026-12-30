@@ -1,0 +1,159 @@
+# ==============================================================================
+# agent-control-plane 单文件 K8s 部署清单（遵循 Sinosaurus/agent-runtime 规范）
+# 包含：ConfigMap + PVC (1Gi 持久化界面 SSO 配置) + Deployment + ClusterIP:8080 Service
+# 独立部署说明：Keycloak SSO 单独部署运行，本服务通过 ConfigMap 或 Web 界面热配置接入
+# ==============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-control-plane
+  namespace: default
+  labels:
+    app: agent-control-plane
+data:
+  NODE_ENV: "production"
+  PORT: "8080"
+  AGENT_CONTROL_PLANE_STANDALONE: "true"
+  APOLLO_ENABLED: "false"
+
+  # 界面热配置的持久化路径（挂载在 PVC /data 下，重启不丢失）
+  SSO_SETTINGS_FILE: "/data/sso-settings.json"
+  MCP_DEFAULTS_FILE: "/data/mcp-defaults.json"
+  MODEL_CATALOG_FILE: "/data/model-catalog.json"
+  # 平台级 MCP 默认注入参数初始种子（JSON 对象，可在 Web「MCP 与模型治理」页热更新）
+  MCP_DEFAULT_ENV_JSON: "{}"
+  MCP_DEFAULT_HEADERS_JSON: "{}"
+  # 平台级可用模型与上游供应商初始种子（可在 Web「MCP 与模型治理」页热更新并同步到 Bifrost）
+  BIFROST_DEFAULT_MODELS: ""
+  BIFROST_DEFAULT_PROVIDERS_JSON: "[]"
+
+  # 认证模式：
+  #   oidc    = 直连独立部署的 Keycloak SSO 登录
+  #   gateway = 由上游企业网关托管登录，前端跳过登录页，后端读网关 Header
+  #   skip    = 跳过登录（内网可信网关直通或离线调试）
+  SSO_AUTH_MODE: "gateway"
+  SSO_AUTO_REDIRECT: "false"
+
+  # 任意 API 或 SSE 返回 401 时的退出策略：redirect-logout | redirect-login | reload
+  SSO_ON_401_ACTION: "redirect-logout"
+  SSO_UNAUTHORIZED_REDIRECT_URL: ""
+  SSO_GATEWAY_LOGOUT_URL: ""
+
+  # 独立部署的 Keycloak SSO 参数（可在 Web「系统与 SSO 设置」页热更新）
+  OIDC_ISSUER_URL: "https://sso.corp.internal/sso/realms/enterprise"
+  OIDC_CLIENT_ID: "nova-agent-console"
+  OIDC_CLIENT_SECRET: ""
+  OIDC_REDIRECT_URI: "https://agent.corp.internal/api/sso/callback"
+  SSO_FRONTEND_URL: "https://agent.corp.internal/chat"
+  OIDC_SCOPES: "openid profile email"
+  OIDC_ADMIN_GROUPS: "admin,agent-admin,Domain Admins"
+  OIDC_OPERATOR_GROUPS: "operator,agent-operator"
+  SSO_SESSION_TTL_SECONDS: "28800"
+  SSO_COOKIE_SECURE: "true"
+  SSO_SESSION_SECRET: "replace-with-32-bytes-random-secret"
+
+  # 内部无头引擎 ClusterIP 地址与 PostgreSQL Trace 观测库连接串
+  AGENT_RUNTIME_URL: "http://agent-runtime-server.default.svc.cluster.local:8080/agent-runtime-server"
+  AGENT_RUNTIME_API_KEY: ""
+  MCP_HUB_URL: "http://mcp-hub.default.svc.cluster.local:8080/mcp-hub"
+  MCP_HUB_ADMIN_USER: "admin"
+  MCP_HUB_ADMIN_PASSWORD: ""
+  BIFROST_URL: "http://bifrost-llm-gateway.default.svc.cluster.local:8080/bifrost-llm-gateway"
+  BIFROST_ADMIN_TOKEN: ""
+  TRACE_DATABASE_URL: ""
+  TRACE_DATABASE_SSL: "false"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agent-control-plane
+  namespace: default
+  labels:
+    app: agent-control-plane
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-control-plane
+  namespace: default
+  labels:
+    app: agent-control-plane
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-control-plane
+  template:
+    metadata:
+      labels:
+        app: agent-control-plane
+    spec:
+      # 若集群内 CoreDNS 无法解析外部独立 SSO 域名，可取消下方注释直接绑定内网 IP
+      # hostAliases:
+      #   - ip: "10.0.0.10"
+      #     hostnames:
+      #       - "sso.corp.internal"
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: agent-control-plane
+          image: __REGISTRY__/agent-control-plane:2.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: agent-control-plane
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /api/health/ready
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health/live
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: agent-control-plane
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-control-plane
+  namespace: default
+  labels:
+    app: agent-control-plane
+spec:
+  type: ClusterIP
+  selector:
+    app: agent-control-plane
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

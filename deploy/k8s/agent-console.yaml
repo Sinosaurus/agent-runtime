@@ -1,0 +1,115 @@
+# ==============================================================================
+# agent-console 单文件 K8s 部署清单（Vue 3 + Element Plus 统一控制台）
+# 包含：ConfigMap (nginx.conf) + Deployment + ClusterIP:8080 Service（namespace: default）
+# ==============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-console
+  namespace: default
+  labels:
+    app: agent-console
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+
+        root /usr/share/nginx/html;
+        index index.html;
+
+        client_max_body_size 512m;
+
+        location /api/ {
+            proxy_pass http://agent-control-plane.default.svc.cluster.local:8080;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Connection "";
+            proxy_buffering off;
+            proxy_cache off;
+            chunked_transfer_encoding on;
+            proxy_read_timeout 3600s;
+        }
+
+        location /healthz {
+            return 200 "ok";
+            add_header Content-Type text/plain;
+        }
+
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-console
+  namespace: default
+  labels:
+    app: agent-console
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-console
+  template:
+    metadata:
+      labels:
+        app: agent-console
+    spec:
+      containers:
+        - name: agent-console
+          image: __REGISTRY__/agent-console:2.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: agent-console
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-console
+  namespace: default
+  labels:
+    app: agent-console
+spec:
+  type: ClusterIP
+  selector:
+    app: agent-console
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

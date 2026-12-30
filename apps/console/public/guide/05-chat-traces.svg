@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" width="920" height="360" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect width="920" height="360" rx="12" fill="#fafafa" stroke="#e4e4e7"/>
+
+  <!-- Left: Chat Stage -->
+  <rect x="20" y="20" width="440" height="320" rx="10" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="38" y="46" font-size="13.5" font-weight="650" fill="#09090b">智能体对话台（实测工具与人工审批）</text>
+  <rect x="38" y="54" width="66" height="18" rx="4" fill="#f4f4f5" stroke="#e4e4e7"/>
+  <text x="71" y="67" font-size="10" text-anchor="middle" fill="#52525b">interactive</text>
+  <rect x="110" y="54" width="62" height="18" rx="4" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="141" y="67" font-size="10" text-anchor="middle" font-weight="600" fill="#15803d">MCP: ops</text>
+  <line x1="20" y1="80" x2="460" y2="80" stroke="#e4e4e7"/>
+
+  <!-- User bubble -->
+  <rect x="174" y="92" width="268" height="32" rx="10" fill="#18181b"/>
+  <text x="188" y="112" font-size="11.5" fill="#ffffff">排查 default 下重启异常的 Pod 并重启它</text>
+
+  <!-- Tool chip -->
+  <rect x="38" y="138" width="142" height="24" rx="6" fill="#fafafa" stroke="#16a34a"/>
+  <circle cx="50" cy="150" r="3.5" fill="#16a34a"/>
+  <text x="60" y="154" font-size="11" font-family="ui-monospace, monospace" fill="#18181b">list_pods</text>
+  <text x="150" y="154" font-size="10.5" fill="#15803d">完成</text>
+  <circle cx="180" cy="138" r="10" fill="#dc2626"/>
+  <text x="180" y="142" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+
+  <text x="38" y="182" font-size="11.5" fill="#27272a">发现 order-worker 已重启 5 次，准备执行重启操作：</text>
+
+  <!-- HITL Approval Card -->
+  <rect x="38" y="196" width="404" height="114" rx="9" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.3"/>
+  <rect x="52" y="208" width="114" height="20" rx="4" fill="#d97706"/>
+  <text x="109" y="222" font-size="10.5" text-anchor="middle" font-weight="600" fill="#ffffff">人工审批确认 (HITL)</text>
+  <text x="176" y="222" font-size="12" font-weight="600" fill="#78350f">restart_pod</text>
+  <circle cx="442" cy="196" r="10" fill="#dc2626"/>
+  <text x="442" y="200" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+
+  <rect x="52" y="234" width="376" height="32" rx="6" fill="#18181b"/>
+  <text x="64" y="254" font-size="11" font-family="ui-monospace, monospace" fill="#e4e4e7">{ "namespace": "default", "podName": "order-worker" }</text>
+
+  <rect x="52" y="274" width="76" height="24" rx="6" fill="#18181b"/>
+  <text x="90" y="290" font-size="11" text-anchor="middle" font-weight="600" fill="#ffffff">批准执行</text>
+  <rect x="136" y="274" width="76" height="24" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="174" y="290" font-size="11" text-anchor="middle" fill="#dc2626">拒绝操作</text>
+
+  <text x="38" y="328" font-size="11" fill="#52525b">① 实时显示 MCP 工具状态  ② 敏感写操作弹窗审批</text>
+
+  <!-- Right: Traces View -->
+  <rect x="478" y="20" width="422" height="320" rx="10" fill="#ffffff" stroke="#e4e4e7"/>
+  <text x="496" y="46" font-size="13.5" font-weight="650" fill="#09090b">调用观测与审计（全链路瀑布流）</text>
+
+  <!-- Mini KPI strip -->
+  <rect x="496" y="60" width="386" height="58" rx="8" fill="#fafafa" stroke="#e4e4e7"/>
+  <text x="512" y="79" font-size="10.5" fill="#71717a">总链路</text>
+  <text x="512" y="102" font-size="16" font-weight="700" fill="#09090b">1</text>
+  <line x1="588" y1="68" x2="588" y2="110" stroke="#e4e4e7"/>
+  <text x="602" y="79" font-size="10.5" fill="#71717a">平均耗时</text>
+  <text x="602" y="102" font-size="16" font-weight="700" fill="#09090b">2.43s</text>
+  <line x1="692" y1="68" x2="692" y2="110" stroke="#e4e4e7"/>
+  <text x="706" y="79" font-size="10.5" fill="#71717a">Tokens</text>
+  <text x="706" y="102" font-size="16" font-weight="700" fill="#09090b">12,866</text>
+  <line x1="794" y1="68" x2="794" y2="110" stroke="#e4e4e7"/>
+  <text x="808" y="79" font-size="10.5" fill="#71717a">费用</text>
+  <text x="808" y="102" font-size="15" font-weight="700" fill="#09090b">$0.0112</text>
+
+  <!-- Trace Row -->
+  <rect x="496" y="134" width="386" height="106" rx="8" fill="#ffffff" stroke="#e4e4e7"/>
+  <rect x="496" y="134" width="386" height="30" rx="8" fill="#fafafa"/>
+  <line x1="496" y1="164" x2="882" y2="164" stroke="#e4e4e7"/>
+  <text x="510" y="153" font-size="11" fill="#71717a">Trace / Session</text>
+  <text x="730" y="153" font-size="11" fill="#71717a">耗时</text>
+  <text x="868" y="153" font-size="11" text-anchor="end" fill="#71717a">操作</text>
+
+  <circle cx="514" cy="184" r="3.5" fill="#16a34a"/>
+  <text x="524" y="188" font-size="12" font-weight="600" fill="#09090b">agent:ops-agent</text>
+  <text x="524" y="206" font-size="11" font-family="ui-monospace, monospace" text-decoration="underline" fill="#52525b">sess_ops_9f2a1c</text>
+  <text x="524" y="224" font-size="11" fill="#71717a">排查 default 下重启异常的 Pod...</text>
+
+  <rect x="722" y="176" width="52" height="22" rx="5" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text x="748" y="191" font-size="11" text-anchor="middle" font-weight="600" fill="#15803d">2.43s</text>
+
+  <rect x="794" y="174" width="76" height="26" rx="5" fill="none" stroke="#dc2626" stroke-width="1.3"/>
+  <text x="832" y="191" font-size="11.5" text-anchor="middle" font-weight="600" fill="#09090b">查看链路 &gt;</text>
+  <circle cx="870" cy="174" r="10" fill="#dc2626"/>
+  <text x="870" y="178" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+
+  <text x="496" y="272" font-size="11.5" fill="#52525b">• 点列表中 Session ID 可一键反查该会话所有轮次</text>
+  <text x="496" y="292" font-size="11.5" fill="#52525b">• 点 ③「查看链路 &gt;」打开瀑布流，核对工具入参/出参</text>
+  <text x="496" y="312" font-size="11.5" fill="#52525b">• 顶部 5 栏指标条实时统计耗时、Tokens 与预估费用</text>
+</svg>

@@ -1,0 +1,46 @@
+{
+  "name": "@nova-cbb/observability",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./register": "./dist/register.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "oxlint src --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --runInBand --passWithNoTests",
+    "test:coverage": "jest --coverage --runInBand"
+  },
+  "dependencies": {
+    "@nova-cbb/config": "workspace:*",
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/core": "2.5.0",
+    "@opentelemetry/exporter-metrics-otlp-proto": "0.211.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.211.0",
+    "@opentelemetry/instrumentation-express": "0.59.0",
+    "@opentelemetry/instrumentation-http": "0.211.0",
+    "@opentelemetry/instrumentation-ioredis": "0.59.0",
+    "@opentelemetry/instrumentation-nestjs-core": "0.57.0",
+    "@opentelemetry/instrumentation-pg": "0.63.0",
+    "@opentelemetry/instrumentation-pino": "0.57.0",
+    "@opentelemetry/instrumentation-runtime-node": "0.24.0",
+    "@opentelemetry/instrumentation": "0.211.0",
+    "@opentelemetry/resources": "2.5.0",
+    "@opentelemetry/sdk-metrics": "2.5.0",
+    "@opentelemetry/sdk-trace-node": "2.5.0"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/node": "26.2.0",
+    "jest": "30.4.2",
+    "ts-jest": "29.4.12",
+    "typescript": "catalog:"
+  }
+}
