@@ -1,0 +1,8 @@
+{
+  "name": "Kaiyang 拓扑 AI 布局助手",
+  "description": "将脱敏后的拓扑图结构与自然语言布局需求转译为 Kaiyang AiLayoutPlan DSL v1.0 JSON",
+  "mode": "autonomous",
+  "skills": [],
+  "allowedTools": [],
+  "maxTurns": 2
+}

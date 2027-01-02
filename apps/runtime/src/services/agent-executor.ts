@@ -29,6 +29,7 @@ export interface ExecuteAgentParams {
   maxTurns?: number;
   timeoutMs?: number;
   requestSignal?: AbortSignal;
+  enforceAgentBoundaries?: boolean;
 }
 
 export class AgentExecutor {
@@ -192,6 +193,7 @@ export class AgentExecutor {
               ? await this.agentsStore.getAgentRuntimeProfile(params.session.agentId)
               : null);
 
+          const enforceBoundaries = Boolean(params.enforceAgentBoundaries);
           const defaultSysPrompt = resolvedAgent
             ? resolvedAgent.agentMd || undefined
             : (await this.capabilities.getSystemPrompt()).content || undefined;
@@ -200,23 +202,44 @@ export class AgentExecutor {
             ? this.agentsStore.buildIsolatedMcpServers(resolvedAgent)
             : await this.capabilities.getMcpServers();
 
-          const mergedMcpServers: Record<string, unknown> = {
-            ...baseMcpServers,
-            ...params.session.mcpServers,
-            ...params.mcpServers,
-          };
+          const mergedMcpServers: Record<string, unknown> =
+            enforceBoundaries && resolvedAgent
+              ? { ...baseMcpServers }
+              : {
+                  ...baseMcpServers,
+                  ...params.session.mcpServers,
+                  ...params.mcpServers,
+                };
           const combinedSystemPrompt =
-            params.systemPrompt || params.session.systemPrompt || defaultSysPrompt;
+            enforceBoundaries && resolvedAgent
+              ? defaultSysPrompt
+              : params.systemPrompt || params.session.systemPrompt || defaultSysPrompt;
           const effectiveSkills =
-            params.skills ?? params.session.skills ?? (resolvedAgent ? resolvedAgent.skills : 'all');
+            enforceBoundaries && resolvedAgent
+              ? resolvedAgent.skills
+              : params.skills ?? params.session.skills ?? (resolvedAgent ? resolvedAgent.skills : 'all');
           const effectiveAllowedTools =
-            params.allowedTools || params.session.allowedTools || resolvedAgent?.allowedTools;
+            enforceBoundaries && resolvedAgent
+              ? resolvedAgent.allowedTools
+              : params.allowedTools || params.session.allowedTools || resolvedAgent?.allowedTools;
           const effectiveMaxTurns =
-            params.maxTurns || resolvedAgent?.maxTurns || config.defaultMaxTurns;
+            enforceBoundaries && resolvedAgent
+              ? resolvedAgent.maxTurns || config.defaultMaxTurns
+              : params.maxTurns || resolvedAgent?.maxTurns || config.defaultMaxTurns;
+          const effectiveMode =
+            enforceBoundaries && resolvedAgent ? resolvedAgent.mode : params.mode;
 
-          if (!params.autoApproveTools && resolvedAgent?.autoApproveTools?.length) {
+          if (
+            (enforceBoundaries && resolvedAgent?.autoApproveTools?.length) ||
+            (!params.autoApproveTools && resolvedAgent?.autoApproveTools?.length)
+          ) {
             autoApproveSet.clear();
             for (const toolName of resolvedAgent.autoApproveTools) {
+              autoApproveSet.add(toolName);
+            }
+          } else if (enforceBoundaries && resolvedAgent) {
+            autoApproveSet.clear();
+            for (const toolName of DEFAULT_READONLY_TOOLS) {
               autoApproveSet.add(toolName);
             }
           }
@@ -246,7 +269,7 @@ export class AgentExecutor {
               : {}),
           };
 
-          if (params.mode === 'autonomous') {
+          if (effectiveMode === 'autonomous') {
             sdkOptions.permissionMode = 'bypassPermissions';
             sdkOptions.allowDangerouslySkipPermissions = true;
           } else {

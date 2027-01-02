@@ -28,6 +28,10 @@ export interface AuthenticatedUser {
   source: string;
 }
 
+function loginWithSso(returnTo = '/chat') {
+  window.location.href = `/api/sso/login?returnTo=${encodeURIComponent(returnTo)}`;
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const ssoConfig = ref<SsoPublicConfig | null>(null);
   const user = ref<AuthenticatedUser | null>(null);
@@ -60,10 +64,6 @@ export const useAuthStore = defineStore('auth', () => {
     registerUnauthorizedHandler(async () => {
       await handleUnauthorized();
     });
-  }
-
-  function loginWithSso(returnTo = '/chat') {
-    window.location.href = `/api/sso/login?returnTo=${encodeURIComponent(returnTo)}`;
   }
 
   /**

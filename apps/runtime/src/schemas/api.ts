@@ -186,17 +186,31 @@ export const ErrorResponseSchema = z
   })
   .openapi('ErrorResponse');
 
+export const SkillFileEntrySchema = z
+  .object({
+    path: z.string(),
+    sizeBytes: z.number().int(),
+    isText: z.boolean(),
+  })
+  .openapi('SkillFileEntry');
+
+export const SkillFileDetailSchema = SkillFileEntrySchema.extend({
+  content: z.string(),
+}).openapi('SkillFileDetail');
+
 export const SkillSummarySchema = z
   .object({
     name: z.string(),
     description: z.string().optional(),
     updatedAt: z.string(),
     sizeBytes: z.number().int(),
+    fileCount: z.number().int(),
   })
   .openapi('SkillSummary');
 
 export const SkillDetailSchema = SkillSummarySchema.extend({
   content: z.string().openapi({ description: 'SKILL.md Markdown 正文（支持 YAML Frontmatter）' }),
+  files: z.array(SkillFileEntrySchema).openapi({ description: 'Skill 包内的全部文件清单' }),
 }).openapi('SkillDetail');
 
 export const UpsertSkillRequestSchema = z
@@ -207,6 +221,25 @@ export const UpsertSkillRequestSchema = z
     }),
   })
   .openapi('UpsertSkillRequest');
+
+export const UpsertSkillFileRequestSchema = z
+  .object({
+    path: z.string().min(1).openapi({
+      description: '相对路径（如 references/guide.md 或 scripts/check.sh）',
+    }),
+    content: z.string().openapi({
+      description: '文本文件完整内容',
+    }),
+  })
+  .openapi('UpsertSkillFileRequest');
+
+export const ImportSkillResponseSchema = z
+  .object({
+    skill: SkillDetailSchema,
+    importedFiles: z.number().int(),
+    overwritten: z.boolean(),
+  })
+  .openapi('ImportSkillResponse');
 
 export const SystemPromptSchema = z
   .object({

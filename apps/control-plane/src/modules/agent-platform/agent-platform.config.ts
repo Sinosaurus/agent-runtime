@@ -1,6 +1,13 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+export interface McpHubProxyKeyRule {
+  key: string;
+  allowedGroups?: string[];
+  allowedServers?: string[];
+  allowAll?: boolean;
+}
+
 export interface AgentPlatformConfig {
   agentRuntimeUrl: string;
   agentRuntimeApiKey: string;
@@ -11,6 +18,51 @@ export interface AgentPlatformConfig {
   bifrostAdminToken: string;
   traceDatabaseUrl: string;
   traceDatabaseSsl: boolean;
+  mcpHubProxyEnabled: boolean;
+  mcpHubProxyApiKeys: string[];
+  mcpHubProxyKeyRules: McpHubProxyKeyRule[];
+  mcpHubProxyAllowedTargets: string[];
+  mcpHubProxyTimeoutMs: number;
+}
+
+function parseCsvList(raw: string | undefined): string[] {
+  return (raw ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function toStringArray(val: unknown): string[] | undefined {
+  if (!Array.isArray(val)) return undefined;
+  const list = val
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : [];
+}
+
+function parseProxyKeyRules(raw: string | undefined): McpHubProxyKeyRule[] {
+  if (!raw || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const rules: McpHubProxyKeyRule[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const obj = item as Record<string, unknown>;
+      const key = typeof obj.key === 'string' ? obj.key.trim() : '';
+      if (!key) continue;
+      rules.push({
+        key,
+        allowedGroups: toStringArray(obj.allowedGroups),
+        allowedServers: toStringArray(obj.allowedServers),
+        allowAll: obj.allowAll === true,
+      });
+    }
+    return rules;
+  } catch {
+    return [];
+  }
 }
 
 const trimSlash = (value: string): string => value.trim().replace(/\/+$/, '');
@@ -60,5 +112,13 @@ export function loadAgentPlatformConfig(): AgentPlatformConfig {
       ''
     ).trim(),
     traceDatabaseSsl: (process.env.TRACE_DATABASE_SSL || 'false').toLowerCase() === 'true',
+    mcpHubProxyEnabled: (process.env.MCP_HUB_PROXY_ENABLED || 'true').toLowerCase() !== 'false',
+    mcpHubProxyApiKeys: parseCsvList(process.env.MCP_HUB_PROXY_API_KEYS),
+    mcpHubProxyKeyRules: parseProxyKeyRules(process.env.MCP_HUB_PROXY_KEY_RULES_JSON),
+    mcpHubProxyAllowedTargets: parseCsvList(process.env.MCP_HUB_PROXY_ALLOWED_TARGETS),
+    mcpHubProxyTimeoutMs: Math.max(
+      5_000,
+      Number(process.env.MCP_HUB_PROXY_TIMEOUT_MS) || 120_000,
+    ),
   };
 }

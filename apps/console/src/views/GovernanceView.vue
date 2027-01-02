@@ -116,10 +116,11 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="220" align="right" fixed="right">
+            <el-table-column label="操作" width="280" align="right" fixed="right">
               <template #default="{ row }">
                 <div class="row-actions">
                   <el-button link type="primary" @click="openServerInspector(row)">详情与调试</el-button>
+                  <el-button link type="primary" @click="openExternalAccess('servers', row.name)">对外接入</el-button>
                   <el-button link type="primary" @click="openEditServerDialog(row)">编辑</el-button>
                   <el-button link type="danger" @click="handleDeleteServer(row.name)">删除</el-button>
                 </div>
@@ -144,13 +145,13 @@
           </div>
 
           <el-table :data="mcpGroupList" v-loading="loadingMcp">
-            <el-table-column label="分组名称 (mcpGroup)" width="200">
+            <el-table-column label="分组名称 (mcpGroup)" width="190">
               <template #default="{ row }">
                 <span class="mono-chip">{{ row.name || row.id }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="description" label="用途说明" width="240" />
-            <el-table-column label="包含 MCP Servers">
+            <el-table-column prop="description" label="用途说明" min-width="180" />
+            <el-table-column label="包含 MCP Servers" min-width="180">
               <template #default="{ row }">
                 <div class="tag-wrap">
                   <el-tag
@@ -165,9 +166,29 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="90" align="right" fixed="right">
+            <el-table-column label="对外接入端点" min-width="230">
               <template #default="{ row }">
-                <el-button link type="danger" @click="handleDeleteGroup(row.id || row.name)">删除</el-button>
+                <div class="external-url-cell">
+                  <code class="endpoint-code">/api/mcp/hub/groups/{{ row.name || row.id }}</code>
+                  <el-button
+                    link
+                    type="primary"
+                    size="small"
+                    @click="copyText(buildExternalMcpUrl('groups', row.name || row.id))"
+                  >
+                    复制
+                  </el-button>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="140" align="right" fixed="right">
+              <template #default="{ row }">
+                <div class="row-actions">
+                  <el-button link type="primary" @click="openExternalAccess('groups', row.name || row.id)">
+                    接入
+                  </el-button>
+                  <el-button link type="danger" @click="handleDeleteGroup(row.id || row.name)">删除</el-button>
+                </div>
               </template>
             </el-table-column>
             <template #empty>
@@ -889,6 +910,57 @@
       </template>
     </el-dialog>
 
+    <!-- Dialog 7: 对外 MCP 代理接入配置 -->
+    <el-dialog
+      v-model="externalAccessDialogVisible"
+      :title="`对外 MCP 接入 · ${externalAccessTarget.name}`"
+      width="620px"
+    >
+      <div class="form-stack">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="通过 control-plane 统一代理对外暴露（Streamable HTTP），外部调用将自动记录到 PG Trace（mode = mcp-proxy）。"
+        />
+
+        <div class="form-section">
+          <div class="form-section-head">
+            <div class="form-section-title">接入 URL（Streamable HTTP）</div>
+            <el-button link type="primary" size="small" @click="copyText(externalAccessUrl)">
+              复制 URL
+            </el-button>
+          </div>
+          <div class="endpoint-box">
+            <code class="endpoint-code">{{ externalAccessUrl }}</code>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-head">
+            <div class="form-section-title">MCP 客户端 JSON 配置片段</div>
+            <el-button link type="primary" size="small" @click="copyText(externalAccessJsonSnippet)">
+              一键复制配置
+            </el-button>
+          </div>
+          <pre class="snippet-pre"><code>{{ externalAccessJsonSnippet }}</code></pre>
+          <div class="field-hint">
+            将 <code>&lt;YOUR_MCP_PROXY_API_KEY&gt;</code> 替换为服务端环境变量
+            <code>MCP_HUB_PROXY_KEY_RULES_JSON</code>（推荐，按分组/服务最小授权）或
+            <code>MCP_HUB_PROXY_API_KEYS</code> 中配置的密钥；也支持具备 <code>admin</code> /
+            <code>operator</code> 角色的平台网关或 SSO 认证令牌。
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <el-button @click="externalAccessDialogVisible = false">关闭</el-button>
+        <el-button type="primary" @click="copyText(externalAccessJsonSnippet)">
+          复制客户端配置
+        </el-button>
+      </template>
+    </el-dialog>
+
     <!-- Drawer: MCP Server 详情、参数文档与在线调试台 -->
     <McpServerInspectorDrawer
       v-model="inspectorVisible"
@@ -1149,6 +1221,47 @@ function maskKey(val: unknown): string {
 async function copyText(text: string) {
   await navigator.clipboard.writeText(text);
   ElMessage.success('已复制到剪贴板');
+}
+
+const externalAccessDialogVisible = ref(false);
+const externalAccessTarget = reactive<{ kind: 'groups' | 'servers'; name: string }>({
+  kind: 'groups',
+  name: '',
+});
+
+function buildExternalMcpUrl(kind: 'groups' | 'servers', target: string): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://<your-host>';
+  return `${origin}/api/mcp/hub/${kind}/${encodeURIComponent(target)}`;
+}
+
+const externalAccessUrl = computed(() =>
+  externalAccessTarget.name
+    ? buildExternalMcpUrl(externalAccessTarget.kind, externalAccessTarget.name)
+    : '',
+);
+
+const externalAccessJsonSnippet = computed(() =>
+  JSON.stringify(
+    {
+      mcpServers: {
+        [externalAccessTarget.name || 'mcp-service']: {
+          type: 'http',
+          url: externalAccessUrl.value,
+          headers: {
+            Authorization: 'Bearer <YOUR_MCP_PROXY_API_KEY>',
+          },
+        },
+      },
+    },
+    null,
+    2,
+  ),
+);
+
+function openExternalAccess(kind: 'groups' | 'servers', name: string) {
+  externalAccessTarget.kind = kind;
+  externalAccessTarget.name = name;
+  externalAccessDialogVisible.value = true;
 }
 
 async function loadOverview() {
@@ -2307,5 +2420,47 @@ onMounted(reloadAll);
   align-items: center;
   justify-content: space-between;
   width: 100%;
+}
+
+.external-url-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.external-url-cell .endpoint-code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.endpoint-box {
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  word-break: break-all;
+}
+
+.snippet-pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: #18181b;
+  color: #e4e4e7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-x: auto;
+  border: 1px solid #27272a;
+}
+
+.snippet-pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
 }
 </style>

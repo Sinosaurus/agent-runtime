@@ -74,6 +74,13 @@ export class InteractionHub {
     timeoutMs: number,
     signal?: AbortSignal,
   ): Promise<InteractionDecision> {
+    if (signal?.aborted) {
+      return {
+        decision: 'deny',
+        message: 'Client disconnected while waiting for interaction',
+      };
+    }
+
     if (this.redisReady && this.subClient && this.pubClient) {
       await this.subClient.subscribe(`${CHANNEL_PREFIX}${interactionId}`);
       await this.pubClient.set(
@@ -94,10 +101,20 @@ export class InteractionHub {
         }
       };
 
+      const onAbort = () => {
+        finish({
+          decision: 'deny',
+          message: 'Client disconnected while waiting for interaction',
+        });
+      };
+
       const finish = (decision: InteractionDecision) => {
         const entry = this.pending.get(interactionId);
         if (!entry) return;
         clearTimeout(entry.timer);
+        if (signal) {
+          signal.removeEventListener('abort', onAbort);
+        }
         this.pending.delete(interactionId);
         cleanup();
         resolve(decision);
@@ -110,25 +127,19 @@ export class InteractionHub {
         });
       }, timeoutMs);
 
+      this.pending.set(interactionId, {
+        resolve: finish,
+        timer,
+        sessionId,
+      });
+
       if (signal) {
-        const onAbort = () => {
-          finish({
-            decision: 'deny',
-            message: 'Client disconnected while waiting for interaction',
-          });
-        };
         if (signal.aborted) {
           onAbort();
           return;
         }
         signal.addEventListener('abort', onAbort, { once: true });
       }
-
-      this.pending.set(interactionId, {
-        resolve: finish,
-        timer,
-        sessionId,
-      });
     });
   }
 

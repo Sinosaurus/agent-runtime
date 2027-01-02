@@ -9,15 +9,16 @@ async function mapWithConcurrency<T, R>(
   concurrency: number,
   worker: (item: T) => Promise<R>,
 ): Promise<R[]> {
-  const results = new Array<R>(items.length);
+  const results = Array.from<R>({ length: items.length });
   let cursor = 0;
-  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (cursor < items.length) {
-      const idx = cursor;
-      cursor += 1;
-      results[idx] = await worker(items[idx] as T);
-    }
-  });
+  const runNext = async (): Promise<void> => {
+    if (cursor >= items.length) return;
+    const idx = cursor;
+    cursor += 1;
+    results[idx] = await worker(items[idx] as T);
+    await runNext();
+  };
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, () => runNext());
   await Promise.all(runners);
   return results;
 }
@@ -158,6 +159,18 @@ export class McpHubClient {
 
     this.loginPromise = promise;
     return promise;
+  }
+
+  /**
+   * 供对外 MCP 代理控制器复用的上游 MCPHub 鉴权头（自动复用 Token 缓存）。
+   */
+  async getAuthHeaders(forceRefresh = false): Promise<Record<string, string>> {
+    const token = await this.getAuthToken(forceRefresh);
+    if (!token) return {};
+    return {
+      'x-auth-token': token,
+      Authorization: `Bearer ${token}`,
+    };
   }
 
   private async requestJson<T>(

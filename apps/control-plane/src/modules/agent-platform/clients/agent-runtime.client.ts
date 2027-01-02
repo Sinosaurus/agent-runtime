@@ -3,12 +3,18 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web';
 import {
   BadGatewayException,
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { loadAgentPlatformConfig } from '../agent-platform.config';
+
+const SKILL_IMPORT_MAX_BYTES = 20 * 1024 * 1024;
+const SAFE_SKILL_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 
 export interface RuntimeActorContext {
   userId: string;
@@ -149,6 +155,185 @@ export class AgentRuntimeClient {
     return this.requestJson<{ ok: boolean }>(`/v1/skills/${encodeURIComponent(name)}`, {
       method: 'DELETE',
     });
+  }
+
+  getSkillFile(name: string, filePath: string) {
+    return this.requestJson<Record<string, unknown>>(
+      `/v1/skills/${encodeURIComponent(name)}/file?path=${encodeURIComponent(filePath)}`,
+    );
+  }
+
+  upsertSkillFile(name: string, filePath: string, content: string) {
+    return this.requestJson<Record<string, unknown>>(
+      `/v1/skills/${encodeURIComponent(name)}/file`,
+      {
+        method: 'PUT',
+        body: { path: filePath, content },
+      },
+    );
+  }
+
+  deleteSkillFile(name: string, filePath: string) {
+    return this.requestJson<{ deleted: boolean; path: string }>(
+      `/v1/skills/${encodeURIComponent(name)}/file?path=${encodeURIComponent(filePath)}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  /**
+   * 透传 multipart/form-data 到 Runtime POST /v1/skills/import（支持 .zip 目录包或单文件 .md）。
+   */
+  async importSkillPackage(req: Request): Promise<unknown> {
+    const contentType = req.headers['content-type'];
+    if (!contentType || !contentType.toLowerCase().includes('multipart/form-data')) {
+      throw new BadRequestException('Expected multipart/form-data request with field "file"');
+    }
+
+    const contentLengthHeader = req.headers['content-length'];
+    if (typeof contentLengthHeader === 'string') {
+      const len = Number(contentLengthHeader);
+      if (Number.isFinite(len) && len > SKILL_IMPORT_MAX_BYTES) {
+        throw new PayloadTooLargeException(
+          `Skill package exceeds limit (${SKILL_IMPORT_MAX_BYTES} bytes)`,
+        );
+      }
+    }
+
+    const headers = this.buildHeaders({
+      'Content-Type': contentType,
+      ...(typeof contentLengthHeader === 'string'
+        ? { 'Content-Length': contentLengthHeader }
+        : {}),
+    });
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 120_000);
+    try {
+      const bodyStream = Readable.toWeb(req) as unknown as RequestInit['body'];
+      const res = await fetch(`${this.baseUrl}/v1/skills/import`, {
+        method: 'POST',
+        headers,
+        body: bodyStream,
+        duplex: 'half',
+        signal: controller.signal,
+      } as RequestInit & { duplex: 'half' });
+
+      const text = await res.text().catch(() => '');
+      let parsed: unknown;
+      try {
+        parsed = text ? JSON.parse(text) : undefined;
+      } catch {
+        parsed = undefined;
+      }
+
+      if (!res.ok) {
+        const msg =
+          parsed && typeof parsed === 'object' && 'error' in parsed
+            ? String((parsed as { error: unknown }).error)
+            : text.slice(0, 300) || `Skill import failed (${res.status})`;
+        if (res.status === 409) {
+          throw new ConflictException(
+            parsed && typeof parsed === 'object' ? parsed : { message: msg, code: 'SKILL_EXISTS' },
+          );
+        }
+        if (res.status === 413) {
+          throw new PayloadTooLargeException(msg);
+        }
+        if (res.status === 400) {
+          throw new BadRequestException(msg);
+        }
+        throw new BadGatewayException(msg);
+      }
+      return parsed;
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof ConflictException ||
+        error instanceof PayloadTooLargeException ||
+        error instanceof BadGatewayException
+      ) {
+        throw error;
+      }
+      throw new BadGatewayException(
+        `Skill package import failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * 代理下载 Skill .zip 归档包到前端浏览器。
+   */
+  async exportSkillZip(name: string, res: Response): Promise<void> {
+    if (!SAFE_SKILL_NAME_RE.test(name)) {
+      throw new BadRequestException('Invalid skill name');
+    }
+
+    const url = `${this.baseUrl}/v1/skills/${encodeURIComponent(name)}/export`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    const onClose = () => {
+      if (!res.writableEnded) {
+        controller.abort();
+      }
+    };
+    res.on('close', onClose);
+
+    try {
+      const upstream = await fetch(url, {
+        method: 'GET',
+        headers: this.buildHeaders({ Accept: 'application/zip' }),
+        signal: controller.signal,
+      });
+
+      if (!upstream.ok || !upstream.body) {
+        const text = await upstream.text().catch(() => '');
+        if (upstream.status === 404) {
+          throw new NotFoundException(text.slice(0, 300) || 'Skill not found');
+        }
+        if (upstream.status === 400) {
+          throw new BadRequestException(text.slice(0, 300) || 'Invalid skill name');
+        }
+        throw new BadGatewayException(
+          `agent-runtime export failed (${upstream.status}): ${text.slice(0, 300)}`,
+        );
+      }
+
+      res.status(200);
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader(
+        'Content-Disposition',
+        upstream.headers.get('content-disposition') || `attachment; filename="${name}.zip"`,
+      );
+      const len = upstream.headers.get('content-length');
+      if (len) res.setHeader('Content-Length', len);
+
+      const nodeStream = Readable.fromWeb(upstream.body as unknown as NodeWebReadableStream);
+      try {
+        await pipeline(nodeStream, res);
+      } catch {
+        // 客户端中止下载时忽略
+      } finally {
+        if (!res.writableEnded) res.end();
+      }
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException ||
+        error instanceof BadGatewayException
+      ) {
+        throw error;
+      }
+      if (!res.headersSent) {
+        throw new BadGatewayException(
+          `agent-runtime export failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    } finally {
+      clearTimeout(timer);
+      res.off('close', onClose);
+    }
   }
 
   createSession(body: Record<string, unknown>, actor?: RuntimeActorContext) {

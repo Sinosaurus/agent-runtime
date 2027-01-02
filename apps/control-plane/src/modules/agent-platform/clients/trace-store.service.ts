@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
   type OnModuleDestroy,
@@ -188,6 +189,7 @@ async function tryAutoCreateDatabase(connectionString: string, ssl: boolean): Pr
 
 @Injectable()
 export class TraceStoreService implements OnModuleDestroy {
+  private readonly logger = new Logger(TraceStoreService.name);
   private pool: Pool | null = null;
   private activeUrl = '';
   private activeSsl = false;
@@ -583,6 +585,70 @@ export class TraceStoreService implements OnModuleDestroy {
       if (error instanceof NotFoundException) throw error;
       throw new ServiceUnavailableException(
         `PostgreSQL trace query failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * 异步记录外部客户端经 control-plane MCP 代理发起的调用链路（写入现有 agent_traces 表）。
+   * 失败时静默忽略，不影响主链路转发。
+   */
+  async recordProxyTrace(entry: {
+    traceId: string;
+    name: string;
+    userId?: string;
+    tenantId?: string;
+    target: string;
+    status: 'completed' | 'failed';
+    statusMessage?: string;
+    tags?: string[];
+    input?: unknown;
+    output?: unknown;
+    metadata?: Record<string, unknown>;
+    startTime: Date;
+    endTime: Date;
+    latencyMs: number;
+  }): Promise<void> {
+    const pool = this.getPool();
+    if (!pool) return;
+
+    try {
+      await this.ensureSchema(pool);
+      const level = entry.status === 'failed' ? 'ERROR' : 'DEFAULT';
+      await pool.query(
+        `INSERT INTO agent_traces (
+          trace_id, name, user_id, tenant_id, agent_id, mode, status, level,
+          status_message, tags, input, output, metadata,
+          start_time, end_time, latency_ms
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8,
+          $9, $10::jsonb, $11::jsonb, $12::jsonb, $13::jsonb,
+          $14::timestamptz, $15::timestamptz, $16
+        )
+        ON CONFLICT (trace_id) DO NOTHING`,
+        [
+          entry.traceId,
+          entry.name,
+          entry.userId ?? null,
+          entry.tenantId ?? 'default',
+          `mcp:${entry.target}`,
+          'mcp-proxy',
+          entry.status,
+          level,
+          entry.statusMessage ?? null,
+          JSON.stringify(entry.tags ?? ['mcp-proxy']),
+          entry.input !== undefined ? JSON.stringify(entry.input) : null,
+          entry.output !== undefined ? JSON.stringify(entry.output) : null,
+          JSON.stringify(entry.metadata ?? {}),
+          entry.startTime.toISOString(),
+          entry.endTime.toISOString(),
+          Math.max(0, Math.round(entry.latencyMs)),
+        ],
+      );
+    } catch (error) {
+      // 审计写入失败不阻塞对外 MCP 转发，但输出告警便于排查
+      this.logger.warn(
+        `Failed to record MCP proxy trace (${entry.traceId}): ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

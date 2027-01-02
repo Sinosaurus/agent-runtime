@@ -31,6 +31,98 @@ const toActorContext = (user: AuthenticatedUser): RuntimeActorContext => ({
   tenantId: user.tenantId ?? 'default',
 });
 
+function sanitizeSessionCreatePayload(
+  body: Record<string, unknown>,
+  user: AuthenticatedUser,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    userId: user.id,
+    tenantId: user.tenantId ?? 'default',
+  };
+  if (typeof body.sessionId === 'string' && body.sessionId.trim()) {
+    payload.sessionId = body.sessionId.trim();
+  }
+  if (typeof body.agentId === 'string' && body.agentId.trim()) {
+    payload.agentId = body.agentId.trim();
+  }
+  if (typeof body.model === 'string' && body.model.trim()) {
+    payload.model = body.model.trim();
+  }
+
+  if (isAdminUser(user)) {
+    if (body.mode === 'autonomous' || body.mode === 'interactive') payload.mode = body.mode;
+    if (typeof body.systemPrompt === 'string') payload.systemPrompt = body.systemPrompt;
+    if (Array.isArray(body.allowedTools)) payload.allowedTools = body.allowedTools;
+    if (body.skills === 'all' || Array.isArray(body.skills)) payload.skills = body.skills;
+    if (body.mcpServers && typeof body.mcpServers === 'object' && !Array.isArray(body.mcpServers)) {
+      payload.mcpServers = body.mcpServers;
+    }
+  } else if (!payload.agentId) {
+    // 非管理员未绑定智能体时强制走交互审批模式，防止绕过 HITL
+    payload.mode = 'interactive';
+  }
+
+  return payload;
+}
+
+function sanitizeChatStreamPayload(
+  body: Record<string, unknown>,
+  user: AuthenticatedUser,
+): Record<string, unknown> {
+  const existingProps =
+    body.forwardedProps &&
+    typeof body.forwardedProps === 'object' &&
+    !Array.isArray(body.forwardedProps)
+      ? (body.forwardedProps as Record<string, unknown>)
+      : {};
+
+  const safeProps: Record<string, unknown> = {
+    userId: user.id,
+    tenantId: user.tenantId ?? 'default',
+  };
+  if (typeof existingProps.agentId === 'string' && existingProps.agentId.trim()) {
+    safeProps.agentId = existingProps.agentId.trim();
+  }
+  if (typeof existingProps.model === 'string' && existingProps.model.trim()) {
+    safeProps.model = existingProps.model.trim();
+  }
+
+  if (isAdminUser(user)) {
+    if (existingProps.mode === 'autonomous' || existingProps.mode === 'interactive') {
+      safeProps.mode = existingProps.mode;
+    }
+    if (typeof existingProps.maxTurns === 'number' && Number.isFinite(existingProps.maxTurns)) {
+      safeProps.maxTurns = existingProps.maxTurns;
+    }
+    if (Array.isArray(existingProps.allowedTools)) {
+      safeProps.allowedTools = existingProps.allowedTools;
+    }
+    if (Array.isArray(existingProps.autoApproveTools)) {
+      safeProps.autoApproveTools = existingProps.autoApproveTools;
+    }
+    if (existingProps.skills === 'all' || Array.isArray(existingProps.skills)) {
+      safeProps.skills = existingProps.skills;
+    }
+    if (
+      existingProps.mcpServers &&
+      typeof existingProps.mcpServers === 'object' &&
+      !Array.isArray(existingProps.mcpServers)
+    ) {
+      safeProps.mcpServers = existingProps.mcpServers;
+    }
+  }
+
+  const payload: Record<string, unknown> = {
+    threadId: body.threadId,
+    messages: body.messages,
+    forwardedProps: safeProps,
+  };
+  if (typeof body.runId === 'string' && body.runId.trim()) {
+    payload.runId = body.runId.trim();
+  }
+  return payload;
+}
+
 const parsePositiveInt = (
   raw: string | undefined,
   fallback?: number,
@@ -106,8 +198,59 @@ export class AgentPlatformController {
     return this.agentRuntime.listSkills();
   }
 
+  @Roles('admin')
+  @Post('skills/import')
+  @ApiOperation({ summary: '导入 Skill 离线包（.zip 目录包或单文件 .md，仅管理员）' })
+  importSkillPackage(@Req() req: Request) {
+    return this.agentRuntime.importSkillPackage(req);
+  }
+
+  @Roles('admin')
+  @Get('skills/:name/export')
+  @ApiOperation({ summary: '导出指定 Skill 目录为 .zip 归档包（仅管理员）' })
+  exportSkillZip(@Param('name') name: string, @Res() res: Response) {
+    return this.agentRuntime.exportSkillZip(name, res);
+  }
+
+  @Roles('admin')
+  @Get('skills/:name/file')
+  @ApiOperation({ summary: '读取 Skill 包内的单个文件（仅管理员）' })
+  getSkillFile(@Param('name') name: string, @Query('path') filePath: string) {
+    if (!filePath || !filePath.trim()) {
+      throw new BadRequestException('Query parameter "path" is required.');
+    }
+    return this.agentRuntime.getSkillFile(name, filePath.trim());
+  }
+
+  @Roles('admin')
+  @Put('skills/:name/file')
+  @ApiOperation({ summary: '在线创建或更新 Skill 包内单个文本文件（仅管理员）' })
+  upsertSkillFile(
+    @Param('name') name: string,
+    @Body() body: { path?: unknown; content?: unknown },
+  ) {
+    if (typeof body?.path !== 'string' || !body.path.trim()) {
+      throw new BadRequestException('path must be a non-empty string.');
+    }
+    if (typeof body?.content !== 'string') {
+      throw new BadRequestException('content must be a string.');
+    }
+    return this.agentRuntime.upsertSkillFile(name, body.path.trim(), body.content);
+  }
+
+  @Roles('admin')
+  @Delete('skills/:name/file')
+  @ApiOperation({ summary: '删除 Skill 包内单个辅助文件（仅管理员）' })
+  deleteSkillFile(@Param('name') name: string, @Query('path') filePath: string) {
+    if (!filePath || !filePath.trim()) {
+      throw new BadRequestException('Query parameter "path" is required.');
+    }
+    return this.agentRuntime.deleteSkillFile(name, filePath.trim());
+  }
+
+  @Roles('admin')
   @Get('skills/:name')
-  @ApiOperation({ summary: '获取指定 SKILL.md 内容' })
+  @ApiOperation({ summary: '获取指定 SKILL.md 内容（仅管理员）' })
   getSkill(@Param('name') name: string) {
     return this.agentRuntime.getSkill(name);
   }
@@ -135,14 +278,7 @@ export class AgentPlatformController {
   @ApiOperation({ summary: '创建与指定智能体绑定的隔离会话' })
   createSession(@CurrentUser() user: AuthenticatedUser, @Body() body: Record<string, unknown>) {
     const actor = toActorContext(user);
-    return this.agentRuntime.createSession(
-      {
-        ...body,
-        userId: user.id,
-        tenantId: user.tenantId ?? 'default',
-      },
-      actor,
-    );
+    return this.agentRuntime.createSession(sanitizeSessionCreatePayload(body, user), actor);
   }
 
   @Delete('sessions/:sessionId')
@@ -172,18 +308,7 @@ export class AgentPlatformController {
     @Body() body: Record<string, unknown>,
     @Res() res: Response,
   ) {
-    const existingProps =
-      body.forwardedProps && typeof body.forwardedProps === 'object'
-        ? (body.forwardedProps as Record<string, unknown>)
-        : {};
-    const payload = {
-      ...body,
-      forwardedProps: {
-        ...existingProps,
-        userId: user.id,
-        tenantId: user.tenantId ?? 'default',
-      },
-    };
+    const payload = sanitizeChatStreamPayload(body, user);
     await this.agentRuntime.proxyAgUiStream(payload, res, toActorContext(user));
   }
 

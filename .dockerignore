@@ -1,5 +1,7 @@
 .git
 .github
+.DS_Store
+**/.DS_Store
 node_modules
 **/node_modules
 .pnpm-store
@@ -10,5 +12,9 @@ coverage
 docs/.vitepress/cache
 docs/.vitepress/dist
 .env
+.env.local
+.env.*.local
+.data
+**/.data
 *.log
 openapi.*.json

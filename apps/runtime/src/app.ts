@@ -10,14 +10,17 @@ import {
   CapabilitiesResponseSchema,
   CreateSessionRequestSchema,
   ErrorResponseSchema,
+  ImportSkillResponseSchema,
   SendSessionMessageRequestSchema,
   SessionResponseSchema,
   SkillDetailSchema,
+  SkillFileDetailSchema,
   SkillSummarySchema,
   SubmitInteractionRequestSchema,
   SubmitInteractionResponseSchema,
   SystemPromptSchema,
   UpsertAgentRequestSchema,
+  UpsertSkillFileRequestSchema,
   UpsertSkillRequestSchema,
 } from './schemas/api.js';
 import type { AgentExecutor } from './services/agent-executor.js';
@@ -25,7 +28,7 @@ import type { AgentsStore } from './services/agents-store.js';
 import type { ConcurrencyManager } from './services/concurrency.js';
 import type { InteractionHub } from './services/interaction-hub.js';
 import type { SessionStore } from './services/session-store.js';
-import type { CapabilitiesStore } from './services/skills-store.js';
+import { SkillConflictError, type CapabilitiesStore } from './services/skills-store.js';
 import { logJson } from './utils/logger.js';
 
 export interface AppDeps {
@@ -91,6 +94,25 @@ function canAccessSession(
   return sessionUserId === actorUserId;
 }
 
+function hasStdioMcpServer(mcpServers: Record<string, unknown> | undefined): boolean {
+  if (!mcpServers) return false;
+  return Object.values(mcpServers).some((cfg) => {
+    if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return false;
+    const obj = cfg as Record<string, unknown>;
+    return obj.type === 'stdio' || typeof obj.command === 'string';
+  });
+}
+
+function shouldEnforceAgentBoundaries(
+  actorUserId: string | undefined,
+  actorRolesHeader: string | undefined,
+): boolean {
+  return Boolean(actorUserId) && !isAdminActor(actorRolesHeader);
+}
+
+const healthHandler = (c: { json: (body: unknown) => Response }) =>
+  c.json({ status: 'ok', service: 'agent-runtime-server', version: '1.1.0', redisMode: config.redisMode });
+
 export function createApp(deps: AppDeps): OpenAPIHono {
   const app = new OpenAPIHono();
 
@@ -98,18 +120,30 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     logJson('warn', 'API_KEYS is empty; /v1 endpoints are running without API key auth');
   }
 
-  // 全局请求体大小限制（兼容 Content-Length 与 Transfer-Encoding: chunked）
-  app.use(
-    '*',
-    bodyLimit({
-      maxSize: config.maxBodyBytes,
-      onError: (c) =>
-        c.json(
-          { error: `Request payload exceeds limit (${config.maxBodyBytes} bytes)`, code: 'PAYLOAD_TOO_LARGE' },
-          413,
-        ),
-    }),
-  );
+  // 全局请求体大小限制（Skill 包导入单独放宽至 20MB，其余接口遵循 MAX_BODY_BYTES）
+  const SKILL_IMPORT_MAX_BYTES = 20 * 1024 * 1024;
+  const defaultBodyLimit = bodyLimit({
+    maxSize: config.maxBodyBytes,
+    onError: (c) =>
+      c.json(
+        { error: `Request payload exceeds limit (${config.maxBodyBytes} bytes)`, code: 'PAYLOAD_TOO_LARGE' },
+        413,
+      ),
+  });
+  const importBodyLimit = bodyLimit({
+    maxSize: SKILL_IMPORT_MAX_BYTES,
+    onError: (c) =>
+      c.json(
+        { error: `Skill package exceeds limit (${SKILL_IMPORT_MAX_BYTES} bytes)`, code: 'PAYLOAD_TOO_LARGE' },
+        413,
+      ),
+  });
+  app.use('*', async (c, next) => {
+    if (c.req.path === `${API_PREFIX}/v1/skills/import`) {
+      return importBodyLimit(c, next);
+    }
+    return defaultBodyLimit(c, next);
+  });
 
   // 全局 Request-ID 透传 + 结构化访问日志
   app.use('*', async (c, next) => {
@@ -173,8 +207,6 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   // --- K8s Probes & Prometheus Metrics (根路径与前缀路径均支持) ---
 
-  const healthHandler = (c: { json: (body: unknown) => Response }) =>
-    c.json({ status: 'ok', service: 'agent-runtime-server', version: '1.1.0', redisMode: config.redisMode });
   app.get('/healthz', healthHandler);
   app.get(`${API_PREFIX}/healthz`, healthHandler);
 
@@ -345,6 +377,17 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   app.openapi(createSessionRoute, async (c) => {
     const body = c.req.valid('json');
+    const actorUserId = c.req.header('x-user-id');
+    const rolesHeader = c.req.header('x-user-roles');
+    const enforceBoundaries = shouldEnforceAgentBoundaries(actorUserId, rolesHeader);
+
+    if (enforceBoundaries && hasStdioMcpServer(body.mcpServers)) {
+      return c.json(
+        { error: 'Forbidden: non-admin users cannot inject stdio MCP servers', code: 'FORBIDDEN' },
+        403,
+      ) as never;
+    }
+
     const agentProfile = body.agentId
       ? await deps.agentsStore.getAgentRuntimeProfile(body.agentId)
       : null;
@@ -354,14 +397,16 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     const session = await deps.sessionStore.create({
       sessionId: body.sessionId,
       agentId: body.agentId,
-      mode: body.mode || agentProfile?.mode || 'interactive',
+      mode: enforceBoundaries
+        ? agentProfile?.mode || 'interactive'
+        : body.mode || agentProfile?.mode || 'interactive',
       model: body.model || agentProfile?.model,
-      userId: body.userId || c.req.header('x-user-id'),
+      userId: enforceBoundaries ? actorUserId : body.userId || actorUserId,
       tenantId: body.tenantId || c.req.header('x-tenant-id'),
-      systemPrompt: body.systemPrompt,
-      allowedTools: body.allowedTools,
-      skills: body.skills,
-      mcpServers: body.mcpServers,
+      systemPrompt: enforceBoundaries ? undefined : body.systemPrompt,
+      allowedTools: enforceBoundaries ? undefined : body.allowedTools,
+      skills: enforceBoundaries ? undefined : body.skills,
+      mcpServers: enforceBoundaries ? undefined : body.mcpServers,
     });
     return c.json(
       {
@@ -522,8 +567,19 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     if (!session) {
       return c.json({ error: 'Session not found', code: 'SESSION_NOT_FOUND' }, 404);
     }
-    if (!canAccessSession(session.userId, c.req.header('x-user-id'), c.req.header('x-user-roles'))) {
+    const actorUserId = c.req.header('x-user-id');
+    const rolesHeader = c.req.header('x-user-roles');
+    const enforceBoundaries = shouldEnforceAgentBoundaries(actorUserId, rolesHeader);
+    if (!canAccessSession(session.userId, actorUserId, rolesHeader)) {
       return c.json({ error: 'Forbidden: session belongs to another user', code: 'FORBIDDEN' }, 403) as never;
+    }
+
+    const body = c.req.valid('json');
+    if (enforceBoundaries && hasStdioMcpServer(body.mcpServers)) {
+      return c.json(
+        { error: 'Forbidden: non-admin users cannot inject stdio MCP servers', code: 'FORBIDDEN' },
+        403,
+      ) as never;
     }
 
     if (!deps.concurrency.tryAcquire()) {
@@ -536,7 +592,6 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     let streamCreated = false;
     try {
       const requestId = c.req.header('x-request-id') || randomUUID();
-      const body = c.req.valid('json');
       const agentProfile = session.agentId
         ? await deps.agentsStore.getAgentRuntimeProfile(session.agentId)
         : null;
@@ -544,16 +599,17 @@ export function createApp(deps: AppDeps): OpenAPIHono {
         session,
         agentProfile,
         prompt: body.prompt,
-        mode: session.mode,
+        mode: enforceBoundaries && agentProfile ? agentProfile.mode : session.mode,
         model: body.model,
-        userId: session.userId || c.req.header('x-user-id'),
+        userId: session.userId || actorUserId,
         tenantId: session.tenantId || c.req.header('x-tenant-id'),
-        maxTurns: body.maxTurns,
+        maxTurns: enforceBoundaries ? undefined : body.maxTurns,
         timeoutMs: body.timeoutMs,
-        autoApproveTools: body.autoApproveTools,
-        skills: body.skills,
-        mcpServers: body.mcpServers,
+        autoApproveTools: enforceBoundaries ? undefined : body.autoApproveTools,
+        skills: enforceBoundaries ? undefined : body.skills,
+        mcpServers: enforceBoundaries ? undefined : body.mcpServers,
         requestSignal: c.req.raw.signal,
+        enforceAgentBoundaries: enforceBoundaries,
       });
       streamCreated = true;
 
@@ -692,10 +748,21 @@ export function createApp(deps: AppDeps): OpenAPIHono {
 
   app.openapi(agUiRunRoute, async (c) => {
     const body = c.req.valid('json');
-    const lastUserMsg = [...body.messages].reverse().find((m) => m.role === 'user');
+    const lastUserMsg = body.messages.toReversed().find((m) => m.role === 'user');
     const prompt = lastUserMsg ? extractTextFromAgUiContent(lastUserMsg.content).trim() : '';
     if (!prompt) {
       return c.json({ error: 'No user message found in messages array', code: 'BAD_REQUEST' }, 400);
+    }
+
+    const props = body.forwardedProps || {};
+    const headerUserId = c.req.header('x-user-id');
+    const rolesHeader = c.req.header('x-user-roles');
+    const enforceBoundaries = shouldEnforceAgentBoundaries(headerUserId, rolesHeader);
+    if (enforceBoundaries && hasStdioMcpServer(props.mcpServers)) {
+      return c.json(
+        { error: 'Forbidden: non-admin users cannot inject stdio MCP servers', code: 'FORBIDDEN' },
+        403,
+      ) as never;
     }
 
     if (!deps.concurrency.tryAcquire()) {
@@ -708,9 +775,7 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     let streamCreated = false;
     try {
       const requestId = c.req.header('x-request-id') || randomUUID();
-      const props = body.forwardedProps || {};
-      const actorUserId = props.userId || c.req.header('x-user-id');
-      const rolesHeader = c.req.header('x-user-roles');
+      const actorUserId = enforceBoundaries ? headerUserId : props.userId || headerUserId;
       const agentProfile = props.agentId
         ? await deps.agentsStore.getAgentRuntimeProfile(props.agentId)
         : null;
@@ -718,7 +783,9 @@ export function createApp(deps: AppDeps): OpenAPIHono {
         deps.concurrency.release('failed');
         return c.json({ error: `Agent not found: ${props.agentId}`, code: 'AGENT_NOT_FOUND' }, 404) as never;
       }
-      const mode = props.mode || agentProfile?.mode || 'interactive';
+      const mode = enforceBoundaries
+        ? agentProfile?.mode || 'interactive'
+        : props.mode || agentProfile?.mode || 'interactive';
       let session = await deps.sessionStore.get(body.threadId);
       if (session && !canAccessSession(session.userId, actorUserId, rolesHeader)) {
         deps.concurrency.release('failed');
@@ -732,9 +799,9 @@ export function createApp(deps: AppDeps): OpenAPIHono {
           model: props.model || agentProfile?.model,
           userId: actorUserId,
           tenantId: props.tenantId || c.req.header('x-tenant-id'),
-          allowedTools: props.allowedTools,
-          skills: props.skills,
-          mcpServers: props.mcpServers,
+          allowedTools: enforceBoundaries ? undefined : props.allowedTools,
+          skills: enforceBoundaries ? undefined : props.skills,
+          mcpServers: enforceBoundaries ? undefined : props.mcpServers,
         });
       }
 
@@ -743,16 +810,17 @@ export function createApp(deps: AppDeps): OpenAPIHono {
         agentProfile,
         prompt,
         runId: body.runId,
-        mode,
+        mode: enforceBoundaries && agentProfile ? agentProfile.mode : mode,
         model: props.model,
         userId: actorUserId || session.userId,
         tenantId: props.tenantId || session.tenantId,
-        maxTurns: props.maxTurns,
-        allowedTools: props.allowedTools,
-        autoApproveTools: props.autoApproveTools,
-        skills: props.skills,
-        mcpServers: props.mcpServers,
+        maxTurns: enforceBoundaries ? undefined : props.maxTurns,
+        allowedTools: enforceBoundaries ? undefined : props.allowedTools,
+        autoApproveTools: enforceBoundaries ? undefined : props.autoApproveTools,
+        skills: enforceBoundaries ? undefined : props.skills,
+        mcpServers: enforceBoundaries ? undefined : props.mcpServers,
         requestSignal: c.req.raw.signal,
+        enforceAgentBoundaries: enforceBoundaries,
       });
       streamCreated = true;
 
@@ -926,6 +994,221 @@ export function createApp(deps: AppDeps): OpenAPIHono {
     async (c) => {
       const skills = await deps.capabilities.listSkills();
       return c.json({ skills }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: `${API_PREFIX}/v1/skills/import`,
+      tags: ['Skills'],
+      summary: '导入 Skill 离线包（支持 .zip 目录包或单文件 .md）',
+      responses: {
+        200: {
+          description: '导入成功',
+          content: { 'application/json': { schema: ImportSkillResponseSchema } },
+        },
+        400: {
+          description: '包格式错误或校验失败',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+        409: {
+          description: '同名 Skill 已存在（未传 overwrite=true）',
+          content: {
+            'application/json': {
+              schema: ErrorResponseSchema.extend({ skillName: z.string().optional() }),
+            },
+          },
+        },
+      },
+    }),
+    async (c) => {
+      try {
+        const formData = await c.req.formData();
+        const uploaded = formData.get('file');
+        if (!uploaded || typeof uploaded === 'string') {
+          return c.json({ error: 'Missing multipart field "file"', code: 'BAD_REQUEST' }, 400);
+        }
+        const rawName = formData.get('name');
+        const nameOverride = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : undefined;
+        const rawOverwrite = formData.get('overwrite');
+        const overwrite = rawOverwrite === 'true' || rawOverwrite === '1';
+
+        const arrayBuf = await uploaded.arrayBuffer();
+        const buffer = Buffer.from(arrayBuf);
+        const result = await deps.capabilities.importSkillPackage({
+          filename: uploaded.name || 'skill.zip',
+          data: buffer,
+          nameOverride,
+          overwrite,
+        });
+        return c.json(result, 200);
+      } catch (err) {
+        if (err instanceof SkillConflictError) {
+          return c.json(
+            {
+              error: err.message,
+              code: 'SKILL_EXISTS',
+              skillName: err.skillName,
+            },
+            409,
+          );
+        }
+        return c.json(
+          { error: err instanceof Error ? err.message : 'Failed to import skill package', code: 'BAD_REQUEST' },
+          400,
+        );
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: `${API_PREFIX}/v1/skills/{name}/export`,
+      tags: ['Skills'],
+      summary: '导出指定 Skill 整个目录为标准 .zip 包',
+      request: {
+        params: z.object({ name: z.string().openapi({ param: { name: 'name', in: 'path' } }) }),
+      },
+      responses: {
+        200: {
+          description: 'Skill ZIP 归档流',
+          content: { 'application/zip': { schema: z.string() } },
+        },
+        400: {
+          description: '非法 Skill 名称',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+        404: {
+          description: 'Skill 不存在',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+      },
+    }),
+    async (c) => {
+      const { name } = c.req.valid('param');
+      try {
+        const exported = await deps.capabilities.exportSkillZip(name);
+        if (!exported) return c.json({ error: 'Skill not found', code: 'SKILL_NOT_FOUND' }, 404);
+        return new Response(new Uint8Array(exported.buffer), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/zip',
+            'Content-Disposition': `attachment; filename="${exported.filename}"`,
+            'Content-Length': String(exported.buffer.length),
+          },
+        }) as never;
+      } catch (err) {
+        return c.json({ error: err instanceof Error ? err.message : 'Invalid skill name', code: 'BAD_REQUEST' }, 400);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: `${API_PREFIX}/v1/skills/{name}/file`,
+      tags: ['Skills'],
+      summary: '读取 Skill 包内的单个文件',
+      request: {
+        params: z.object({ name: z.string().openapi({ param: { name: 'name', in: 'path' } }) }),
+        query: z.object({ path: z.string().min(1).openapi({ param: { name: 'path', in: 'query' } }) }),
+      },
+      responses: {
+        200: {
+          description: '文件内容',
+          content: { 'application/json': { schema: SkillFileDetailSchema } },
+        },
+        400: {
+          description: '非法路径或名称',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+        404: {
+          description: '文件不存在',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+      },
+    }),
+    async (c) => {
+      const { name } = c.req.valid('param');
+      const { path: relPath } = c.req.valid('query');
+      try {
+        const file = await deps.capabilities.getSkillFile(name, relPath);
+        if (!file) return c.json({ error: 'Skill file not found', code: 'FILE_NOT_FOUND' }, 404);
+        return c.json(file, 200);
+      } catch (err) {
+        return c.json({ error: err instanceof Error ? err.message : 'Invalid path', code: 'BAD_REQUEST' }, 400);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'put',
+      path: `${API_PREFIX}/v1/skills/{name}/file`,
+      tags: ['Skills'],
+      summary: '在线创建或更新 Skill 包内的单个文本文件（热生效）',
+      request: {
+        params: z.object({ name: z.string().openapi({ param: { name: 'name', in: 'path' } }) }),
+        body: {
+          required: true,
+          content: { 'application/json': { schema: UpsertSkillFileRequestSchema } },
+        },
+      },
+      responses: {
+        200: {
+          description: '保存成功',
+          content: { 'application/json': { schema: SkillFileDetailSchema } },
+        },
+        400: {
+          description: '非法路径或文件类型',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+      },
+    }),
+    async (c) => {
+      const { name } = c.req.valid('param');
+      const body = c.req.valid('json');
+      try {
+        const file = await deps.capabilities.upsertSkillFile(name, body.path, body.content);
+        return c.json(file, 200);
+      } catch (err) {
+        return c.json({ error: err instanceof Error ? err.message : 'Failed to save file', code: 'BAD_REQUEST' }, 400);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'delete',
+      path: `${API_PREFIX}/v1/skills/{name}/file`,
+      tags: ['Skills'],
+      summary: '删除 Skill 包内的单个辅助文件（禁止直接删除 SKILL.md）',
+      request: {
+        params: z.object({ name: z.string().openapi({ param: { name: 'name', in: 'path' } }) }),
+        query: z.object({ path: z.string().min(1).openapi({ param: { name: 'path', in: 'query' } }) }),
+      },
+      responses: {
+        200: {
+          description: '删除结果',
+          content: { 'application/json': { schema: z.object({ deleted: z.boolean(), path: z.string() }) } },
+        },
+        400: {
+          description: '非法路径',
+          content: { 'application/json': { schema: ErrorResponseSchema } },
+        },
+      },
+    }),
+    async (c) => {
+      const { name } = c.req.valid('param');
+      const { path: relPath } = c.req.valid('query');
+      try {
+        const deleted = await deps.capabilities.deleteSkillFile(name, relPath);
+        return c.json({ deleted, path: relPath }, 200);
+      } catch (err) {
+        return c.json({ error: err instanceof Error ? err.message : 'Failed to delete file', code: 'BAD_REQUEST' }, 400);
+      }
     },
   );
 

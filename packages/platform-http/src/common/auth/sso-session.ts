@@ -15,12 +15,27 @@ export interface SsoSessionPayload {
   exp: number;
 }
 
-function getSessionSecret(): string {
+const DEV_DEFAULT_SESSION_SECRET = 'nova-dev-sso-session-secret-change-in-production';
+
+function isPlaceholderSecret(secret: string): boolean {
   return (
-    process.env.SSO_SESSION_SECRET?.trim() ||
-    process.env.JWT_SECRET?.trim() ||
-    'nova-dev-sso-session-secret-change-in-production'
+    !secret ||
+    secret === DEV_DEFAULT_SESSION_SECRET ||
+    /^(replace-with-|changeme|default-secret)/i.test(secret)
   );
+}
+
+function getSessionSecret(): string {
+  const secret = process.env.SSO_SESSION_SECRET?.trim() || process.env.JWT_SECRET?.trim();
+  if (secret && !isPlaceholderSecret(secret)) {
+    return secret;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'SSO_SESSION_SECRET or JWT_SECRET must be set to a strong non-placeholder value in production.',
+    );
+  }
+  return secret || DEV_DEFAULT_SESSION_SECRET;
 }
 
 function base64UrlEncode(input: Buffer | string): string {

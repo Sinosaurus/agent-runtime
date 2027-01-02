@@ -10,7 +10,7 @@
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src --deny-warnings",
-    "test": "node -e \"process.exit(0)\""
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@ag-ui/core": "^1.0.5",

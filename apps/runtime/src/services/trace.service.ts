@@ -481,6 +481,12 @@ class NoopTraceHandle implements TraceHandle {
   async finish(): Promise<void> {}
 }
 
+function buildPgSslConfig(ssl: boolean): { rejectUnauthorized: boolean } | undefined {
+  if (!ssl) return undefined;
+  const rejectUnauthorized = process.env.TRACE_DATABASE_SSL_REJECT_UNAUTHORIZED !== 'false';
+  return { rejectUnauthorized };
+}
+
 export class TraceService {
   private readonly pool: Pool | null = null;
   private readonly sdk: NodeSDK | null = null;
@@ -492,7 +498,7 @@ export class TraceService {
     if (config.traceEnabled && config.traceDatabaseUrl) {
       this.pool = new Pool({
         connectionString: config.traceDatabaseUrl,
-        ssl: config.traceDatabaseSsl ? { rejectUnauthorized: false } : undefined,
+        ssl: buildPgSslConfig(config.traceDatabaseSsl),
         max: 10,
         connectionTimeoutMillis: 5_000,
         idleTimeoutMillis: 30_000,
@@ -540,7 +546,7 @@ export class TraceService {
             parsed.pathname = '/postgres';
             const adminPool = new Pool({
               connectionString: parsed.toString(),
-              ssl: config.traceDatabaseSsl ? { rejectUnauthorized: false } : undefined,
+              ssl: buildPgSslConfig(config.traceDatabaseSsl),
               max: 1,
               connectionTimeoutMillis: 4_000,
             });

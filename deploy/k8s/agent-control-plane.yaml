@@ -58,6 +58,11 @@ data:
   MCP_HUB_URL: "http://mcp-hub.default.svc.cluster.local:8080/mcp-hub"
   MCP_HUB_ADMIN_USER: "admin"
   MCP_HUB_ADMIN_PASSWORD: ""
+  MCP_HUB_PROXY_ENABLED: "true"
+  MCP_HUB_PROXY_API_KEYS: ""
+  MCP_HUB_PROXY_KEY_RULES_JSON: "[]"
+  MCP_HUB_PROXY_ALLOWED_TARGETS: ""
+  MCP_HUB_PROXY_TIMEOUT_MS: "120000"
   BIFROST_URL: "http://bifrost-llm-gateway.default.svc.cluster.local:8080/bifrost-llm-gateway"
   BIFROST_ADMIN_TOKEN: ""
   TRACE_DATABASE_URL: ""
@@ -99,14 +104,22 @@ spec:
       #   - ip: "10.0.0.10"
       #     hostnames:
       #       - "sso.corp.internal"
+      automountServiceAccountToken: false
       securityContext:
+        runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: agent-control-plane
           image: __REGISTRY__/agent-control-plane:2.0.0
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - name: http
               containerPort: 8080

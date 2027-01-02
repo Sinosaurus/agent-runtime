@@ -461,15 +461,17 @@ const modules: GuideModule[] = [
     title: 'Skill 技能库',
     path: '/skills',
     adminOnly: true,
-    summary: '沉淀团队 SOP（SKILL.md），保存即热生效，供智能体按需勾选挂载。',
+    summary: '以离线导入导出（.zip 目录包或单文件 .md）为主，同时支持在线查看文件树与热更新微调。',
     actions: [
-      { k: '命名规则', v: '标识名用小写字母和连字符（如 k8s-audit），创建后不可修改。' },
-      { k: '编辑与预览', v: '编辑器支持 YAML Frontmatter 与 Markdown，右上角可实时切「预览」。' },
-      { k: '如何生效', v: '保存后到「智能体管理」的 Skill 白名单中勾选该 Skill 即可生效。' },
+      { k: '离线导入', v: '点击右上角「导入 Skill」，上传 .zip 目录包（支持 SKILL.md + references/ + scripts/）或单文件 .md；上限 20MB，支持同名冲突确认覆盖与原子替换。' },
+      { k: '命名规则', v: '优先读取指定名称，其次自动提取 Frontmatter 的 name、单层顶层目录名或文件名；创建后标识名不可修改。' },
+      { k: '微调与导出', v: '点「查看 / 编辑」可在左侧浏览文件树、增删辅助文本文件、右侧实时编辑预览 Markdown；点「导出」可打包为标准 .zip 跨环境迁移。' },
+      { k: '示例参考', v: '仓库内置开箱即用的多文件示例包：docs/examples/skills/k8s-audit.zip。' },
+      { k: '如何生效', v: '导入或保存后，到「智能体管理」的 Skill 白名单中勾选该 Skill 即可热生效。' },
     ],
     template: {
-      label: 'SKILL.md 最小示例',
-      code: `---\nname: k8s-audit\ndescription: K8s Pod 异常标准排查流程\n---\n\n1. 先调用 list_pods 定位异常 Pod 名称。\n2. 查看事件与最近 50 行日志。\n3. 输出：根因判断 + 建议修复命令。`,
+      label: '多文件 Skill 包标准目录（参考 docs/examples/skills/k8s-audit）',
+      code: `k8s-audit/\n├── SKILL.md                    # 必填，含 name / description Frontmatter\n├── references/\n│   └── checklist.md            # 可选，参考规范与排查清单\n└── scripts/\n    └── collect-pod-info.sh     # 可选，辅助脚本或资源文件`,
     },
   },
   {
@@ -521,6 +523,10 @@ const faqs = [
   {
     symptom: 'MCP 调试成功，但对话时智能体说没有工具',
     fix: '检查两处：① 该 MCP 是否已加入「隔离 MCP Groups」；② 智能体的「隔离 MCP Group」是否填对（留空会禁用 MCP）。',
+  },
+  {
+    symptom: '上传 Skill .zip 提示找不到 SKILL.md',
+    fix: '压缩包根路径（或单层顶层目录下）必须包含非空的 SKILL.md；可直接参考或上传 docs/examples/skills/k8s-audit.zip 测试。',
   },
   {
     symptom: '上传 .mcpb 提示找不到 manifest.json',

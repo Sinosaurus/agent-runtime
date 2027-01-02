@@ -155,16 +155,39 @@ export class SessionStore {
     const stat = await fs.stat(dirPath);
     let latest = stat.mtimeMs;
     const children = await fs.readdir(dirPath, { withFileTypes: true }).catch(() => []);
-    for (const child of children) {
-      const childPath = path.join(dirPath, child.name);
-      try {
-        const cStat = await fs.stat(childPath);
-        if (cStat.mtimeMs > latest) latest = cStat.mtimeMs;
-      } catch {
-        // ignore concurrent deletion
-      }
+    const childMtimes = await Promise.all(
+      children.map(async (child) => {
+        const childPath = path.join(dirPath, child.name);
+        try {
+          const cStat = await fs.stat(childPath);
+          return cStat.mtimeMs;
+        } catch {
+          return 0;
+        }
+      }),
+    );
+    for (const mtime of childMtimes) {
+      if (mtime > latest) latest = mtime;
     }
     return latest;
+  }
+
+  private async removeIfExpired(
+    targetPath: string,
+    localKey: string,
+    cutoffMs: number,
+  ): Promise<number> {
+    try {
+      const latestMs = await this.getLatestMtimeMs(targetPath);
+      if (latestMs < cutoffMs) {
+        await fs.rm(targetPath, { recursive: true, force: true });
+        this.local.delete(localKey);
+        return 1;
+      }
+    } catch {
+      // ignore concurrent deletion
+    }
+    return 0;
   }
 
   /**
@@ -178,45 +201,31 @@ export class SessionStore {
 
     try {
       const topEntries = await fs.readdir(this.workspacesRoot, { withFileTypes: true });
-      for (const entry of topEntries) {
-        if (!entry.isDirectory()) continue;
-        const fullPath = path.join(this.workspacesRoot, entry.name);
+      const counts = await Promise.all(
+        topEntries.map(async (entry): Promise<number> => {
+          if (!entry.isDirectory()) return 0;
+          const fullPath = path.join(this.workspacesRoot, entry.name);
 
-        if (entry.name.startsWith('sess_')) {
+          if (entry.name.startsWith('sess_')) {
+            return this.removeIfExpired(fullPath, entry.name, cutoffMs);
+          }
+
+          // 顶层为 <agentId> 容器目录，逐个检查其下的 <sessionId> 子目录，绝不直接删除父目录
           try {
-            const latestMs = await this.getLatestMtimeMs(fullPath);
-            if (latestMs < cutoffMs) {
-              await fs.rm(fullPath, { recursive: true, force: true });
-              this.local.delete(entry.name);
-              removed += 1;
-            }
+            const subEntries = await fs.readdir(fullPath, { withFileTypes: true });
+            const subCounts = await Promise.all(
+              subEntries.map((sub) => {
+                if (!sub.isDirectory()) return Promise.resolve(0);
+                return this.removeIfExpired(path.join(fullPath, sub.name), sub.name, cutoffMs);
+              }),
+            );
+            return subCounts.reduce((sum, n) => sum + n, 0);
           } catch {
-            // ignore concurrent deletion
+            return 0;
           }
-          continue;
-        }
-
-        // 顶层为 <agentId> 容器目录，逐个检查其下的 <sessionId> 子目录，绝不直接删除父目录
-        try {
-          const subEntries = await fs.readdir(fullPath, { withFileTypes: true });
-          for (const sub of subEntries) {
-            if (!sub.isDirectory()) continue;
-            const subPath = path.join(fullPath, sub.name);
-            try {
-              const latestMs = await this.getLatestMtimeMs(subPath);
-              if (latestMs < cutoffMs) {
-                await fs.rm(subPath, { recursive: true, force: true });
-                this.local.delete(sub.name);
-                removed += 1;
-              }
-            } catch {
-              // ignore concurrent deletion
-            }
-          }
-        } catch {
-          // ignore concurrent deletion
-        }
-      }
+        }),
+      );
+      removed = counts.reduce((sum, n) => sum + n, 0);
       if (removed > 0) {
         logJson('info', 'cleaned up expired workspaces', { removed, ttlHours });
       }

@@ -92,6 +92,43 @@ export async function apiRequest<T>(
   return parsed as T;
 }
 
+export async function apiDownloadBlob(
+  path: string,
+  init?: { skipUnauthorizedHandler?: boolean },
+): Promise<{ blob: Blob; filename?: string }> {
+  const res = await fetch(path, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  if (res.status === 401) {
+    if (!init?.skipUnauthorizedHandler) {
+      triggerUnauthorized();
+    }
+    throw new ApiError(401, '未登录或会话已失效（401）');
+  }
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    let msg = `请求失败 (${res.status})`;
+    if (text) {
+      try {
+        const parsed = JSON.parse(text) as { message?: unknown; error?: unknown };
+        if (parsed.message) msg = String(parsed.message);
+        else if (parsed.error) msg = String(parsed.error);
+      } catch {
+        msg = text.slice(0, 300);
+      }
+    }
+    throw new ApiError(res.status, msg);
+  }
+
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const filenameMatch = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  const filename = filenameMatch?.[1] ? decodeURIComponent(filenameMatch[1]) : undefined;
+  return { blob: await res.blob(), filename };
+}
+
 export interface AgUiEvent {
   type: string;
   [key: string]: unknown;
@@ -142,6 +179,7 @@ export async function streamAgUiChat(
   };
 
   while (true) {
+    // oxlint-disable-next-line no-await-in-loop
     const { done, value } = await reader.read();
     if (done) {
       buffer += decoder.decode();

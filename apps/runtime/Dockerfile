@@ -40,11 +40,14 @@ RUN groupadd -g 10001 agent && useradd -u 10001 -g 10001 -m -s /bin/bash agent
 
 WORKDIR /app
 COPY --from=build --chown=agent:agent /prod/runtime ./
+COPY --chown=agent:agent apps/runtime/seed /app/seed
+COPY --chown=agent:agent apps/runtime/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN mkdir -p /data/workspaces /data/claude-config /etc/agent-runtime \
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
+ && mkdir -p /data/workspaces /data/claude-config /data/agents /etc/agent-runtime \
  && echo '{"hasCompletedOnboarding":true}' > /home/agent/.claude.json \
  && echo '{"hasCompletedOnboarding":true}' > /data/claude-config/.claude.json \
- && chown -R agent:agent /data /home/agent /etc/agent-runtime
+ && chown -R agent:agent /data /home/agent /etc/agent-runtime /app/seed
 
 USER agent
 
@@ -59,5 +62,5 @@ ENV NODE_ENV=production \
     DISABLE_ERROR_REPORTING=1
 
 EXPOSE 8080
-ENTRYPOINT ["/usr/bin/tini", "--"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "dist/index.js"]

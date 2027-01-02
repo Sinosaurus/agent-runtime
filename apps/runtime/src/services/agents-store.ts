@@ -89,26 +89,28 @@ export class AgentsStore {
   async listAgents(): Promise<AgentSummary[]> {
     await fs.mkdir(this.agentsDir, { recursive: true });
     const entries = await fs.readdir(this.agentsDir, { withFileTypes: true });
-    const results: AgentSummary[] = [];
+    const items = await Promise.all(
+      entries.map(async (entry): Promise<AgentSummary | null> => {
+        if (!entry.isDirectory() || !VALID_AGENT_ID.test(entry.name)) return null;
+        const profile = await this.getAgentRuntimeProfile(entry.name);
+        if (!profile) return null;
+        return {
+          id: profile.id,
+          name: profile.name,
+          description: profile.description,
+          model: profile.model,
+          mode: profile.mode,
+          skills: profile.skills,
+          mcpGroup: profile.mcpGroup,
+          allowedTools: profile.allowedTools,
+          updatedAt: profile.updatedAt,
+        };
+      }),
+    );
 
-    for (const entry of entries) {
-      if (!entry.isDirectory() || !VALID_AGENT_ID.test(entry.name)) continue;
-      const profile = await this.getAgentRuntimeProfile(entry.name);
-      if (!profile) continue;
-      results.push({
-        id: profile.id,
-        name: profile.name,
-        description: profile.description,
-        model: profile.model,
-        mode: profile.mode,
-        skills: profile.skills,
-        mcpGroup: profile.mcpGroup,
-        allowedTools: profile.allowedTools,
-        updatedAt: profile.updatedAt,
-      });
-    }
-
-    return results.sort((a, b) => a.id.localeCompare(b.id));
+    return items
+      .filter((item): item is AgentSummary => item !== null)
+      .toSorted((a, b) => a.id.localeCompare(b.id));
   }
 
   async getAgent(id: string): Promise<AgentDetail | null> {

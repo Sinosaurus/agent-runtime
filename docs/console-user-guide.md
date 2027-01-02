@@ -155,20 +155,39 @@ mcpb pack . ../cmdb-mcp.mcpb
 
 ---
 
-## 三、常用最小模板
+## 三、Skill 离线包导入导出标准与示例
 
-### `SKILL.md` 最小示例（Skill 技能库）
+Skill 技能库现以**离线导入导出（`.zip` 目录包或单文件 `.md`）为主**，同时保留在线文件树浏览与热更新微调。
+
+### 导入与安全校验规则
+- **支持格式**：`.zip`（多文件目录包，自动剥离单层顶层目录）或单文件 `.md` / `.markdown`，单包上限 **20MB**。
+- **必备入口**：包根目录必须包含非空的 `SKILL.md`（推荐在 YAML Frontmatter 中声明 `name` 与 `description`）。
+- **名称解析顺序**：弹窗指定名称 → `SKILL.md` Frontmatter 的 `name` → 压缩包单层顶层目录名 → 文件名。
+- **安全与原子性**：内置防路径穿越（`../` / 绝对路径 / 空字节）、防符号链接、防加密条目与防 Zip Bomb 校验；导入同名 Skill 未勾选覆盖时会返回 409 并弹出确认框，确认后采用临时目录原子替换。
+- **导出迁移**：列表及详情抽屉支持一键导出标准 `<name>.zip`（顶层保留 `<name>/` 目录），可直接导入其他环境。
+
+### 标准多文件目录结构（内置示例：`docs/examples/skills/k8s-audit`）
+```text
+k8s-audit/
+├── SKILL.md                    # 必填，含 YAML Frontmatter 与主流程
+├── references/
+│   └── checklist.md            # 可选，排查清单/业务规范等参考文档
+└── scripts/
+    └── collect-pod-info.sh     # 可选，只读采集脚本或其他辅助资源
+```
+
+### `SKILL.md` 最小示例
 ```markdown
 ---
 name: k8s-audit
-description: K8s Pod 异常标准排查流程
+description: K8s Pod 异常排查与基础安全合规检查标准流程
 ---
 
-1. 先调用 list_pods 定位异常 Pod 名称。
-2. 查看事件与最近 50 行日志。
-3. 输出：根因判断 + 建议修复命令。
+1. 优先调用只读工具定位异常 Pod 名称。
+2. 查看事件与最近 50 行日志，结合 references/checklist.md 判断根因。
+3. 输出：异常现象 → 根因判断 → 证据摘要 → 建议操作。
 ```
-> 保存后，需到「智能体管理」的 **Skill 白名单** 中点击勾选才会生效。
+> 仓库已附带可直接拖拽上传测试的示例包：`docs/examples/skills/k8s-audit.zip`。导入或保存后，需到「智能体管理」的 **Skill 白名单** 中点击勾选才会生效。
 
 ### `AGENT.md` 最小示例（智能体管理）
 ```markdown
@@ -189,6 +208,7 @@ description: K8s Pod 异常标准排查流程
 | MCP 显示 **未连接** 或 `0 Tools` | 点 **详情与调试** 看顶部红色报错；切到 **配置与能力** 核对 `env/headers`；改完点右上角 **重连并拉取工具** |
 | MCP 调试成功，但对话时智能体说没有工具 | 查两处：① 是否已加入「隔离 MCP Groups」；② 智能体 **隔离 MCP Group** 是否填对（留空会禁用 MCP） |
 | 上传 `.mcpb` 提示找不到 `manifest.json` | 打包时多套了一层外层目录；请 `cd` 进项目目录内部再执行 `zip` |
+| 上传 Skill `.zip` 提示找不到 `SKILL.md` | 压缩包根路径（或单层顶层目录下）必须包含非空的 `SKILL.md`；可先用 `docs/examples/skills/k8s-audit.zip` 测试 |
 | 智能体「模型别名」下拉为空 | 去「MCP 与模型治理 → Bifrost → 配置模型」手动添加模型名并保存 |
 | 对话没弹人工审批（HITL）卡片 | 去「智能体管理」把运行模式从 `autonomous` 改为 `interactive` 并保存 |
 | 「调用观测与审计」提示未配置或无数据 | 核对 `.env.local` / K8s ConfigMap 中 `runtime` 与 `control-plane` 的 `TRACE_DATABASE_URL` 一致且 PostgreSQL 可连 |
